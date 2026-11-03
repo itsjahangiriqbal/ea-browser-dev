@@ -1,4 +1,4 @@
-// When the side panel asks the user to rate Nanobrowser in the browser's web store: right after a run finishes well,
+// When the side panel asks the user to rate EA Browser in the browser's web store: right after a run finishes well,
 // in the panel that showed it, once there have been at least 10 such runs on at least 3 different days of the last 7.
 // Maybe later asks again 30 days later, once; Leave a rating, or a second Maybe later, ends it. The state stays on this
 // device and nothing in it is sent.
@@ -101,9 +101,9 @@ export function answerRating(answer: RatingAnswer, choice: 'rate' | 'later', now
 }
 
 const CHROME_STORE =
-  'https://chromewebstore.google.com/detail/nanobrowser-ai-web-agent/imbddededgmcgfhfpcjmijokokekbkal/reviews';
+  'https://github.com/itsjahangiriqbal/EA-Browser';
 const EDGE_STORE =
-  'https://microsoftedge.microsoft.com/addons/detail/nanobrowser-ai-web-agent/ajdioenfpgabnjlclgckbbnjjhdnjkhn';
+  'https://github.com/itsjahangiriqbal/EA-Browser';
 
 /** The store page to rate on: Edge's add-ons store in Edge, the Chrome Web Store anywhere else. */
 export function ratingUrl(userAgent: string): string {

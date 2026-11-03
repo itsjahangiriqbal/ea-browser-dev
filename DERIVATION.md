@@ -28,6 +28,16 @@ This document maps every subsystem of EA Browser to its origin. It exists so tha
 
 `src/agent/loop.ts`, `src/agent/records.ts`, `src/agent/tools.ts`, `src/agent/restore.ts`, `src/extension/run-manager.ts`, `src/extension/journal.ts`, `src/extension/prompt-broker.ts`, `src/store/db.ts`, `src/store/conversations.ts`, `src/store/types.ts`, `src/store/settings.ts`, `src/ui/protocol.ts`, `src/ui/locales/en.json`, `src/side-panel/Transcript.tsx`, `src/side-panel/Markdown.tsx`, `public/_locales/` (branding strings), `package.json` (one added dependency: `@openuidev/react-lang`).
 
+## Inherited internal identifiers (not user-visible)
+
+Four strings inside the shipped bundle still read "nanobrowser", and they stay on purpose:
+
+1. The IndexedDB database name in `src/store/db.ts` (renaming it would break the store versioning for no user benefit).
+2. The probe context name `nanobrowser-probe` in the untouched browser-control host layer.
+3. and 4. Two migration fingerprints in `src/extension/upgrade.ts` (the old version's seeded promotional prompts, including its X handle): they are matched byte-exact to recognize and skip the old version's seeded prompts when a user imports old data. Changing them would break that matching.
+
+No user interface, notification, page title, export, or agent prompt contains the old name; this is verifiable by searching the built output.
+
 ## References
 
 - NOTICE.md (licenses and credits)

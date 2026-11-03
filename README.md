@@ -13,6 +13,8 @@ An AI browser agent where you approve the plan before it acts, and every reporte
 
 EA Browser is built on [nanobrowser](https://github.com/nanobrowser/nanobrowser) 0.3.0 (Apache-2.0), imported as the labeled first commit of this repository. The reuse map is in [DERIVATION.md](DERIVATION.md); licenses and credits are in [NOTICE.md](NOTICE.md). Report rendering uses the [OpenUI](https://github.com/thesysdev/openui) standard (MIT). The upstream README is preserved at [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md).
 
+Supervised by Mr. Munawar Ahmad, Department of Information Technology, The Islamia University of Bahawalpur.
+
 ## Development
 
 This is the private development repository. The public showcase repository is [itsjahangiriqbal/EA-Browser](https://github.com/itsjahangiriqbal/EA-Browser) and receives a curated history when milestones are demo-ready.
