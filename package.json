@@ -1,12 +1,12 @@
 {
-  "name": "nanobrowser",
-  "version": "0.3.0",
+  "name": "ea-browser",
+  "version": "0.1.0",
   "private": true,
-  "description": "AI web automation Chrome extension",
+  "description": "AI browser agent with plan approval, evidence-linked results, validated report rendering, and cost plus audit views",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nanobrowser/nanobrowser.git"
+    "url": "https://github.com/itsjahangiriqbal/ea-browser-dev.git"
   },
   "type": "module",
   "scripts": {
