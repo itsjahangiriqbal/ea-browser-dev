@@ -1,0 +1,35 @@
+# Derivation
+
+This document maps every subsystem of EA Browser to its origin. It exists so that reused and original work can be told apart at any point in the project's history. The first commit in this repository is the labeled upstream import of nanobrowser 0.3.0; everything EA Browser adds is a separate commit on top.
+
+## Inherited as-is (nanobrowser 0.3.0, Apache-2.0)
+
+| Subsystem | Path | Notes |
+| --- | --- | --- |
+| Browser control layer | `src/browser-control/` | Controller, probe, CDP and Puppeteer host, action gate, action-effect evidence. Consumed as a black box; no EA Browser changes inside it. |
+| Agent loop | `src/agent/loop.ts` | Execution policy, verification debt, compaction, Stop. Modified at defined touch points only (see below). |
+| Extension glue | `src/extension/` | Run manager, journal, prompt broker, model resolution. Modified at defined touch points only. |
+| LLM layer | `src/llm/` | Multi-provider streaming via the Vercel AI SDK. |
+| Store | `src/store/` | IndexedDB (NanoDB), conversations, run records. Extended with a version bump and new stores. |
+| UI substrate | `src/ui/` | Protocol, i18n, design tokens (`nb-*`), locales. Extended. |
+| Side panel | `src/side-panel/`, `entrypoints/sidepanel/` | Panel shell, transcript, cards, activity rows. Extended with new surfaces. |
+| Fixtures and tests | `fixtures/`, `src/**/__tests__/` | Local test pages, autorun harness, vitest suites. |
+
+## Original EA Browser work (planned and in progress)
+
+| Module | Path | Status | Purpose |
+| --- | --- | --- | --- |
+| Plan Mode | `src/plan/` | planned | Numbered, editable plan approved before execution; persisted run state; per-plan model picker; static price table. |
+| Evidence layer | `src/evidence/` | planned | Write-once fact provenance (quote, URL, capture time, page revision, tool call link) captured from read-family results. |
+| Audit view | `src/audit/` | planned | Plain-language per-run timeline assembled from intent records, receipts, confirmations, deviations, and usage. |
+| Report registry | `src/report-ui/` | planned | OpenUI Lang spec validated against a registered component set (FactList, Table, Steps, Summary) with a Markdown fallback. |
+
+## Defined touch points (planned modifications to inherited files)
+
+`src/agent/loop.ts`, `src/agent/records.ts`, `src/agent/tools.ts`, `src/agent/restore.ts`, `src/extension/run-manager.ts`, `src/extension/journal.ts`, `src/extension/prompt-broker.ts`, `src/store/db.ts`, `src/store/conversations.ts`, `src/store/types.ts`, `src/store/settings.ts`, `src/ui/protocol.ts`, `src/ui/locales/en.json`, `src/side-panel/Transcript.tsx`, `src/side-panel/Markdown.tsx`, `public/_locales/` (branding strings), `package.json` (one added dependency: `@openuidev/react-lang`).
+
+## References
+
+- NOTICE.md (licenses and credits)
+- `docs/designs/ea-browser.md` (the approved design)
+- Upstream README preserved at `docs/UPSTREAM-README.md`
