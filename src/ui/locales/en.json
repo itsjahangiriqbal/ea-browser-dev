@@ -479,5 +479,16 @@
   "watchers.neverChecked": "Not checked yet",
   "watchers.checkNow": "Check now",
   "watchers.remove": "Remove",
-  "watchers.checkFailed": "Check failed: {message}"
+  "watchers.checkFailed": "Check failed: {message}",
+  "general.planGate": "Plan before acting",
+  "general.planGateHint": "Every run drafts a numbered plan you approve before it acts.",
+  "plan.title": "Plan",
+  "plan.approve": "Approve plan",
+  "plan.reject": "Reject",
+  "plan.rejectNote": "What should change?",
+  "plan.sendNote": "Send note",
+  "plan.cancel": "Cancel",
+  "plan.approveHint": "No page changes in this plan.",
+  "plan.stepRemove": "Remove step",
+  "plan.step": "Step {n}"
 }

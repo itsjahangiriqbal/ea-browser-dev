@@ -149,6 +149,13 @@ export function GeneralSection() {
             onChange={on => void settingsStorage.set(s => ({ ...s, pageBorder: on }))}
           />
         </SettingsRow>
+        <SettingsRow label={t('general.planGate')} description={t('general.planGateHint')}>
+          <Switch
+            aria-label={t('general.planGate')}
+            checked={settings.planGate}
+            onChange={on => void settingsStorage.set(s => ({ ...s, planGate: on }))}
+          />
+        </SettingsRow>
       </SettingsCard>
       <KeyboardShortcut />
     </div>

@@ -20,7 +20,7 @@ export async function seedFixtureModel(): Promise<void> {
   const stored = (await chrome.storage.local.get('nb.settings'))['nb.settings'] ?? {};
   await chrome.storage.local.set({
     'nb.providers': [FIXTURE_PROVIDER],
-    'nb.settings': { ...stored, defaultMode: 'ask', defaultModel: { providerId: 'fixture', model: 'fixture-model' } },
+    'nb.settings': { ...stored, defaultMode: 'ask', defaultModel: { providerId: 'fixture', model: 'fixture-model' }, planGate: false },
   });
 }
 

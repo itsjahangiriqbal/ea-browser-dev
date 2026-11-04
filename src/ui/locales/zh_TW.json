@@ -479,5 +479,16 @@
   "watchers.neverChecked": "尚未檢查",
   "watchers.checkNow": "立即檢查",
   "watchers.remove": "移除",
-  "watchers.checkFailed": "檢查失敗：{message}"
+  "watchers.checkFailed": "檢查失敗：{message}",
+  "general.planGate": "行動前先規劃",
+  "general.planGateHint": "每次任務都會起草一份編號計畫，經你核准後才會執行。",
+  "plan.title": "計畫",
+  "plan.approve": "核准計畫",
+  "plan.reject": "拒絕",
+  "plan.rejectNote": "需要修改什麼？",
+  "plan.sendNote": "送出意見",
+  "plan.cancel": "取消",
+  "plan.approveHint": "此計畫不變更頁面。",
+  "plan.stepRemove": "刪除步驟",
+  "plan.step": "步驟 {n}"
 }

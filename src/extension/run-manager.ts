@@ -7,6 +7,10 @@ import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
 import { loopEvidenceCapture } from '@src/evidence/capture';
+import { draftPlan } from '@src/plan/service';
+import { bindingIntent } from '@src/plan/prompt';
+import type { PlanAnswer, PlanRecord, PlanStep } from '@src/plan/types';
+import type { ResolvedModel } from '@src/agent/run';
 import { toDisplay } from '@src/agent/display';
 import {
   activeBranch,
@@ -1255,6 +1259,97 @@ export class RunManager {
     this.#launch(conversationId, options.restore);
   }
 
+  /** The task the plan drafts for: the conversation's latest user message, in plain text. */
+  async #planTask(conversationId: string): Promise<string> {
+    const branch = await activeBranch(conversationId);
+    for (let i = branch.length - 1; i >= 0; i--) {
+      const e = branch[i];
+      if (e.type === 'message' && e.message.role === 'user' && !e.appOwned) {
+        return e.message.parts
+          .filter((p): p is Extract<MessagePart, { type: 'text' }> => p.type === 'text')
+          .map(p => p.text)
+          .join('\n');
+      }
+    }
+    return '';
+  }
+
+  /**
+   * The plan gate: drafts the plan (at most three attempts; a rejection with a note re-enters drafting), persists its
+   * state on the run record, and waits for the user's answer on the broker. Stop at any point resolves withdrawn and
+   * stops the run.
+   */
+  async #planGate(
+    conversationId: string,
+    record: RunRecord,
+    model: ResolvedModel,
+    task: string,
+    signal: AbortSignal,
+  ): Promise<{ plan: PlanRecord } | { stopped: true }> {
+    const plan: PlanRecord = {
+      steps: [],
+      status: 'drafting',
+      createdAt: new Date().toISOString(),
+      attempts: 0,
+      planModelId: model.ref.model,
+    };
+    record.plan = { ...plan };
+    await putRun(record);
+    let note = '';
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      plan.attempts = attempt;
+      record.plan = { ...plan };
+      await putRun(record);
+      let steps: PlanStep[] | undefined;
+      try {
+        steps = await draftPlan({
+          chat: model.chat,
+          task: note
+            ? `${task}\n\n(The user rejected the last plan with this note: ${note}. Write a new plan that takes it into account.)`
+            : task,
+          signal,
+        });
+      } catch (error) {
+        if (signal.aborted) {
+          plan.status = 'stopped';
+          record.plan = { ...plan };
+          await putRun(record);
+          return { stopped: true };
+        }
+        throw error;
+      }
+      if (!steps.length) {
+        note = 'The previous plan had no usable steps. Write one to five concrete steps.';
+        continue;
+      }
+      plan.steps = steps;
+      plan.status = 'awaiting';
+      record.plan = { ...plan };
+      await putRun(record);
+      await this.#setStatus(record, 'awaiting_user');
+      const answer = await this.broker.open<PlanAnswer>(conversationId, 'plan', { steps }, signal);
+      if (answer === 'withdrawn') {
+        plan.status = 'stopped';
+        record.plan = { ...plan };
+        await putRun(record);
+        return { stopped: true };
+      }
+      if (answer.kind === 'approve') {
+        plan.steps = answer.steps.map((s, i) => ({ n: i + 1, text: s.text, mutates: s.mutates }));
+        plan.status = 'approved';
+        plan.approvedAt = new Date().toISOString();
+        record.plan = { ...plan };
+        await putRun(record);
+        return { plan };
+      }
+      note = answer.note;
+    }
+    plan.status = 'failed';
+    record.plan = { ...plan };
+    await putRun(record);
+    throw new Error('The plan was rejected three times, so the run stopped. Send the task again for a new plan.');
+  }
+
   /**
    * Starts a run. Its model and effort are the pair given (the message's), or the live pair read now, before anything
    * awaits, so a choice made while the run starts applies to the next run.
@@ -1298,6 +1393,18 @@ export class RunManager {
           void runStarted(record.model, model.reasoning, conversation.mode, model.profile.vision, this.#runs.size > 1);
         }
         this.#modes.set(conversationId, conversation.mode);
+        // M2: the plan gate. The plan is drafted, the user approves or reshapes it, and the approved plan binds the
+        // run. Stop during the gate stops the run; the gate's failures end it with a notice.
+        let plan: PlanRecord | undefined;
+        if (settings.planGate) {
+          const task = await this.#planTask(conversationId);
+          const gate = await this.#planGate(conversationId, record, model, task, controller.signal);
+          if ('stopped' in gate) {
+            await this.#setStatus(record, 'stopped', 'plan');
+            return;
+          }
+          plan = gate.plan;
+        }
         const session = await this.#openSession(conversationId);
         record.tabs = session.tabIds();
         const tools = toolsForRun({ vision: model.profile.vision });
@@ -1310,7 +1417,7 @@ export class RunManager {
             responseLanguage: settings.responseLanguage,
             tools: tools.map(t => t.name),
             customInstructions: settings.customInstructions,
-          }),
+          }) + (plan ? `\n\n${bindingIntent(plan.steps)}` : ''),
           tools,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,
           layer: layerPort(session, this.border),
@@ -1332,12 +1439,21 @@ export class RunManager {
         if (active?.runId === runId) active.loop = loop;
         loopRef = loop;
         loop.hasSteering = () => (this.#queues.get(conversationId)?.length ?? 0) > 0;
+        if (record.plan) {
+          record.plan.status = 'executing';
+          await putRun(record);
+        }
         end = await loop.run();
         record.turns += end.turns;
         record.usage = addUsage(record.usage, end.usage);
         record.outcome = end.outcome;
         record.debt = loop.debt;
         record.guards = loop.guards.state;
+        if (record.plan) {
+          record.plan.status =
+            end.status === 'stopped' ? 'stopped' : end.status === 'failed' ? 'failed' : 'completed';
+          await putRun(record);
+        }
         if (end.status === 'failed' && end.reason) await this.#notice(conversationId, end.reason, 'error');
         if (end.status === 'stopped') {
           await this.#notice(conversationId, STOPPED_BY_USER, 'info');
@@ -1348,6 +1464,10 @@ export class RunManager {
           await notifyFinished(conversationId, end.outcome === 'success', (await this.scope.tabsOf(conversationId))[0]);
         }
       } catch (error) {
+        if (record.plan) {
+          record.plan.status = 'failed';
+          await putRun(record);
+        }
         const message = error instanceof ModelUnavailable ? error.message : `The run failed: ${String(error)}`;
         await this.#notice(conversationId, message, 'error');
         record.outcome = 'failed';

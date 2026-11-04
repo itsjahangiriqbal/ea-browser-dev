@@ -1,5 +1,6 @@
 // What the extension stores. Plain JSON, so IndexedDB and chrome.storage hold it as it is.
 import type { EvidenceSummary } from '@src/evidence/schema';
+import type { PlanRecord } from '@src/plan/types';
 import type { ReasoningEffort, WireEffort } from '../llm/catalogue';
 import type { ProviderKind } from '../llm/providers';
 
@@ -236,6 +237,8 @@ export interface RunRecord {
   /** The session's tabs, to rebuild the layer session. */
   tabs: number[];
   pendingPrompt?: PendingPrompt;
+  /** The run's approved plan and its gate state, persisted so a restart finds it (Plan Mode). */
+  plan?: PlanRecord;
   /** The run's model as the usage counts name it, kept so a run a restart ends still counts its model's outcome. */
   model?: RunModel;
   startedAt: string;

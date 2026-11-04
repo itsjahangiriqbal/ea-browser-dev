@@ -37,6 +37,8 @@ export interface Settings {
   analyticsStats: boolean;
   /** A glowing border on the pages a working run acts on. */
   pageBorder: boolean;
+  /** Plan Mode: every run drafts a plan the user approves before it acts. */
+  planGate: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -56,6 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   analyticsPing: true,
   analyticsStats: true,
   pageBorder: true,
+  planGate: true,
 };
 
 /** Stored settings over the defaults, so a field added later has its default. */

@@ -479,5 +479,16 @@
   "watchers.neverChecked": "尚未检查",
   "watchers.checkNow": "立即检查",
   "watchers.remove": "移除",
-  "watchers.checkFailed": "检查失败：{message}"
+  "watchers.checkFailed": "检查失败：{message}",
+  "general.planGate": "行动前先规划",
+  "general.planGateHint": "每次任务都会起草一份编号计划，经你批准后才会执行。",
+  "plan.title": "计划",
+  "plan.approve": "批准计划",
+  "plan.reject": "拒绝",
+  "plan.rejectNote": "需要修改什么？",
+  "plan.sendNote": "发送意见",
+  "plan.cancel": "取消",
+  "plan.approveHint": "此计划不更改页面。",
+  "plan.stepRemove": "删除步骤",
+  "plan.step": "步骤 {n}"
 }

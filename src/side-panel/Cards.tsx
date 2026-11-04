@@ -7,6 +7,7 @@ import type { OpenPrompt } from '@src/ui/protocol';
 import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import { requestOptionalPermissions, useGrantedPermissions } from '@src/ui/optional-permissions';
+import { PlanCard } from './PlanCard';
 
 /** Page or model text for a card: one line of plain text with invisible and control characters removed. */
 export function plain(text: unknown): string {
@@ -311,6 +312,8 @@ export function Cards({ prompts, answer }: { prompts: OpenPrompt[]; answer: (id:
             return <ConfirmCard key={p.id} prompt={p} answer={reply} />;
           case 'save-file':
             return <SaveFileCard key={p.id} prompt={p} answer={reply} />;
+          case 'plan':
+            return <PlanCard key={p.id} prompt={p} answer={reply} />;
           default:
             return null;
         }
