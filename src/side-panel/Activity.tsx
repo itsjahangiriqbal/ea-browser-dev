@@ -7,6 +7,7 @@ import type { ToolRow } from '@src/ui/protocol';
 import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import { activityLine, maskArgs } from './activity-label';
+import { EvidenceChip } from './EvidenceChip';
 import { ChevronIcon, SpinnerIcon } from '@src/ui/icons';
 
 /** What a working run is doing: waiting for the model, running a tool, or waiting for the user's answer. */
@@ -134,6 +135,11 @@ function Row({ row }: { row: ToolRow }) {
           alt={t('act.thumbnail')}
           className="ml-5 mt-0.5 h-16 w-auto self-start rounded-md border border-nb-border"
         />
+      ) : null}
+      {row.evidence ? (
+        <div className="ml-5 mt-0.5">
+          <EvidenceChip evidence={row.evidence} />
+        </div>
       ) : null}
       {line.details.map(d => (
         <span key={d} className="ml-5 text-[11px] text-nb-muted">

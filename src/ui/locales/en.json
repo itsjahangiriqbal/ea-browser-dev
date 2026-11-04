@@ -461,5 +461,10 @@
   "models.noReasoning": "does not reason",
   "notice.reasoningDropped": "This model did not take the reasoning setting; continuing without it.",
   "notice.imagesDropped": "This model did not take images; continuing without them.",
-  "notice.stopped": "Stopped · What should EA Browser do instead?"
+  "notice.stopped": "Stopped · What should EA Browser do instead?",
+  "evidence.recorded": "Recorded",
+  "evidence.captured": "Captured {time}",
+  "evidence.viewSource": "Open source page",
+  "evidence.notVerified": "Not verified",
+  "evidence.notVerifiedHint": "The agent stated this without a recorded source to check it against."
 }

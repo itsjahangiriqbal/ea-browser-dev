@@ -6,6 +6,7 @@ import type { HostPort } from '@src/agent/ports';
 import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
+import { loopEvidenceCapture } from '@src/evidence/capture';
 import { toDisplay } from '@src/agent/display';
 import {
   activeBranch,
@@ -1318,6 +1319,7 @@ export class RunManager {
           emit: event => this.emit(conversationId, event),
           turnCap: settings.turnCap,
           thumbnail,
+          evidence: loopEvidenceCapture(conversationId, runId),
           agentTool: (call, signal) => this.#agentTool(conversationId, call, signal),
           restore: restore ? { debt: restore.debt as DebtEntry[], guards: restore.guards } : undefined,
           takeSteering: () => {

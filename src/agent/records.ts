@@ -3,6 +3,7 @@
 // never dispatched before its intent is on disk), the tool result when it returns, with the layer's structured result
 // beside the text the model saw.
 import type { Result } from '@src/browser-control';
+import type { EvidenceSummary } from '@src/evidence/schema';
 import { appendEntry, getRun, putRun } from '@src/store/conversations';
 import type {
   Entry,
@@ -109,8 +110,11 @@ export class RunWriter {
     isError: boolean,
     result?: unknown,
     image?: { data: string; mediaType: string; note: string; thumb?: string },
+    evidence?: EvidenceSummary,
   ) {
-    const parts: MessagePart[] = [{ type: 'tool-result', toolCallId, toolName, text, isError }];
+    const parts: MessagePart[] = [
+      { type: 'tool-result', toolCallId, toolName, text, isError, ...(evidence ? { evidence } : {}) },
+    ];
     if (image) parts.push({ type: 'image', ...image });
     return this.message({ role: 'tool', parts }, { result });
   }

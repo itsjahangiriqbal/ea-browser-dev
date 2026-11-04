@@ -1,4 +1,5 @@
 // What the extension stores. Plain JSON, so IndexedDB and chrome.storage hold it as it is.
+import type { EvidenceSummary } from '@src/evidence/schema';
 import type { ReasoningEffort, WireEffort } from '../llm/catalogue';
 import type { ProviderKind } from '../llm/providers';
 
@@ -76,7 +77,15 @@ export type MessagePart =
       /** Sent back with the call in history (Gemini 3's thought signature). */
       providerOptions?: Record<string, unknown>;
     }
-  | { type: 'tool-result'; toolCallId: string; toolName: string; text: string; isError: boolean }
+  | {
+      type: 'tool-result';
+      toolCallId: string;
+      toolName: string;
+      text: string;
+      isError: boolean;
+      /** The read's recorded provenance, when the loop captured one. */
+      evidence?: EvidenceSummary;
+    }
   /**
    * A file the user attached, stored as a blob with the conversation. Not sent itself: at the start of the run its
    * text is added inside the boundary, or its image after the fixed line, and `inlined` is set.

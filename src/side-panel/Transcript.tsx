@@ -11,6 +11,7 @@ import { t, useLanguage } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import en from '@src/ui/locales/en.json';
 import { Markdown } from './Markdown';
+import { EvidenceChip } from './EvidenceChip';
 import { Activity, phaseOf } from './Activity';
 import { messageTime, messageTimeFull } from './message-time';
 import { ArrowDownIcon, CheckIcon, CopyIcon, FileIcon, PencilIcon, RestartIcon } from '@src/ui/icons';
@@ -402,6 +403,21 @@ function UserMessage({
   );
 }
 
+/** A reply's text with [ev:ID] citations rendered as chips; a cited id with no recorded read is the unsourced marker. */
+function ReplyText({ text, tools }: { text: string; tools: ToolRow[] }) {
+  const parts = text.split(/(\[ev:[A-Za-z0-9-]+\])/g);
+  if (parts.length === 1) return <Markdown text={text} />;
+  return (
+    <>
+      {parts.map((part, i) => {
+        const match = /^\[ev:([A-Za-z0-9-]+)\]$/.exec(part);
+        if (!match) return <Markdown key={i} text={part} />;
+        return <EvidenceChip key={i} evidence={tools.find(t => t.evidence?.id === match[1])?.evidence} />;
+      })}
+    </>
+  );
+}
+
 function RunView({
   item,
   now,
@@ -414,8 +430,7 @@ function RunView({
   streaming: { id: string; text: string } | null;
   live?: { waiting: boolean };
   settled: boolean;
-}) {
-  const { replies, opened, start } = item;
+}) {  const { replies, opened, start } = item;
   const rows: ToolRow[] = runRows(
     replies.flatMap(r => r.tools),
     opened,
@@ -437,12 +452,12 @@ function RunView({
         streaming?.id === r.id ? (
           streaming.text ? (
             <div key={r.id} className="nb-answer">
-              <Markdown text={streaming.text} />
+              <ReplyText text={streaming.text} tools={r.tools} />
             </div>
           ) : null
         ) : r.text ? (
           <div key={r.id} className="nb-answer">
-            <Markdown text={r.text} />
+            <ReplyText text={r.text} tools={r.tools} />
           </div>
         ) : null,
       )}

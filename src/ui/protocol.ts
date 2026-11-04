@@ -1,5 +1,6 @@
 // The panel protocol: one chrome.runtime Port per panel document, commands from the panel and events from the worker.
 // The panel never reads the stores itself; it draws what the worker sends.
+import type { EvidenceSummary } from '@src/evidence/schema';
 import type { ReasoningEffort } from '@src/llm/catalogue';
 import type {
   Conversation,
@@ -91,6 +92,8 @@ export interface ToolRow {
   allowedBy?: 'user' | 'site-rule' | 'auto';
   /** A screenshot's thumbnail, as a data URL. */
   thumbnail?: string;
+  /** The read's recorded provenance, when the loop captured one. */
+  evidence?: EvidenceSummary;
 }
 
 /**

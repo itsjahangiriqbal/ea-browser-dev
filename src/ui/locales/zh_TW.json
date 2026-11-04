@@ -461,5 +461,10 @@
   "models.noReasoning": "不推理",
   "notice.reasoningDropped": "此模型不接受推理設定；將不使用該設定繼續。",
   "notice.imagesDropped": "此模型不接受圖片；將不使用圖片繼續。",
-  "notice.stopped": "已停止 · 接下來要 EA Browser 做什麼？"
+  "notice.stopped": "已停止 · 接下來要 EA Browser 做什麼？",
+  "evidence.recorded": "已記錄",
+  "evidence.captured": "擷取於 {time}",
+  "evidence.viewSource": "開啟來源頁面",
+  "evidence.notVerified": "未驗證",
+  "evidence.notVerifiedHint": "智能體陳述了這一點，但沒有可核對的已記錄來源。"
 }

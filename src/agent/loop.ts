@@ -2,6 +2,9 @@
 // hooks. The worker owns the run; Chrome is reached through the ports.
 import { cutText, siteOf } from '@src/browser-control';
 import type { Result, UserStepDetails } from '@src/browser-control';
+import type { EvidenceCaptureFn } from '@src/evidence/capture';
+import { evidenceNote } from '@src/evidence/capture';
+import type { EvidenceSummary } from '@src/evidence/schema';
 import { requestOutputLimit, streamTurn } from '@src/llm';
 import type { ModelMessage, ToolCallRequest, TurnResult } from '@src/llm';
 import { activeBranch, appendEntry, getEntries, newId, putEntry } from '@src/store/conversations';
@@ -83,6 +86,8 @@ export interface LoopOptions {
     call: ToolCallRequest,
     signal: AbortSignal,
   ) => Promise<{ text: string; isError: boolean; result?: unknown }>;
+  /** Records one read-family result as evidence; production wires it, tests omit it. */
+  evidence?: EvidenceCaptureFn;
 }
 
 export interface LoopEnd {
@@ -113,6 +118,9 @@ export interface CallOutcome {
   image?: { data: string; mediaType: string; note: string; thumb?: string };
   /** The call met a step that is the user's, and the user was handed it. */
   handover?: boolean;
+  /** The read's recorded evidence, when capture ran. */
+  evidenceIds?: string[];
+  evidence?: EvidenceSummary;
 }
 
 const SKIP_CONTROL = 'skipped: `done` and `ask_user` end a reply; call them alone or last.';
@@ -537,9 +545,33 @@ export class AgentLoop {
       if (verdict.stop) this.#guardStop ??= { reason: verdict.stop, guard: verdict.guard ?? 'errors' };
     }
     const image = await this.#withThumb(this.#screenshotImage(outcome));
+    // Evidence capture: one record per read-family result, taken from the uncapped text, before the result cap cuts it.
+    let evidence: EvidenceSummary | undefined;
+    if (this.options.evidence && !outcome.skipped && !outcome.done && outcome.call.toolName !== 'done') {
+      try {
+        evidence = await this.options.evidence({
+          toolCallId: outcome.call.toolCallId,
+          toolName: outcome.call.toolName,
+          kind: outcome.kind,
+          text: outcome.text,
+          result: outcome.result,
+          image: outcome.image,
+          now: this.options.now?.() ?? new Date(),
+        });
+      } catch (error) {
+        console.error('[evidence] capture failed', error);
+      }
+    }
     const text = cutText(outcome.text, RESULT_CAP, `… the result was cut at ${RESULT_CAP} characters.`);
-    // A nudge is the extension's own line on the result that caused it, outside any boundary.
-    return { ...outcome, ...(image ? { image } : {}), text: [text, ...notes].join('\n') };
+    // A nudge is the extension's own line on the result that caused it, outside any boundary. The evidence line rides
+    // the same rule: the extension's own words, on the read it records.
+    const evidenceLine = evidence ? evidenceNote(evidence) : '';
+    return {
+      ...outcome,
+      ...(image ? { image } : {}),
+      ...(evidence ? { evidence, evidenceIds: [evidence.id] } : {}),
+      text: [text, ...notes, ...(evidenceLine ? [evidenceLine] : [])].join('\n'),
+    };
   }
 
   /**
@@ -960,6 +992,7 @@ export class AgentLoop {
       ...(outcome ? { text: outcome.text, result: outcome.result ? storedResult(outcome.result) : undefined } : {}),
       ...(outcome?.result?.receipt?.allowedBy ? { allowedBy: outcome.result.receipt.allowedBy } : {}),
       ...(outcome?.image?.thumb ? { thumbnail: outcome.image.thumb } : {}),
+      ...(outcome?.evidence ? { evidence: outcome.evidence } : {}),
     };
   }
 
@@ -971,6 +1004,7 @@ export class AgentLoop {
       outcome.isError,
       outcome.result ? storedResult(outcome.result) : undefined,
       outcome.image,
+      outcome.evidence,
     );
     const status: ToolRow['status'] = outcome.skipped ? 'skipped' : outcome.isError ? 'failed' : 'done';
     this.options.emit({

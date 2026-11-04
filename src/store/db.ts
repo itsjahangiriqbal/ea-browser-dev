@@ -2,6 +2,7 @@
 // version to the next.
 import { openDB } from 'idb';
 import type { DBSchema, IDBPDatabase } from 'idb';
+import type { EvidenceRecord } from '@src/evidence/schema';
 import type { Conversation, Entry, RunRecord, StoredBlob, StoredShortcut } from './types';
 
 export interface NanoDB extends DBSchema {
@@ -10,10 +11,11 @@ export interface NanoDB extends DBSchema {
   runs: { key: string; value: RunRecord; indexes: { status: string } };
   blobs: { key: string; value: StoredBlob; indexes: { conversationId: string } };
   shortcuts: { key: string; value: StoredShortcut };
+  evidence: { key: string; value: EvidenceRecord; indexes: { conversationId: string; runId: string } };
 }
 
 export const DB_NAME = 'nanobrowser';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 let opening: Promise<IDBPDatabase<NanoDB>> | null = null;
 
@@ -26,6 +28,12 @@ export function db(): Promise<IDBPDatabase<NanoDB>> {
         database.createObjectStore('runs', { keyPath: 'conversationId' }).createIndex('status', 'status');
         database.createObjectStore('blobs', { keyPath: 'id' }).createIndex('conversationId', 'conversationId');
         database.createObjectStore('shortcuts', { keyPath: 'id' });
+      }
+      if (oldVersion < 2) {
+        // M1: the evidence store. Version 2 carries only this; nothing else may ride inside the migration window.
+        const evidence = database.createObjectStore('evidence', { keyPath: 'id' });
+        evidence.createIndex('conversationId', 'conversationId');
+        evidence.createIndex('runId', 'runId');
       }
     },
     blocking() {

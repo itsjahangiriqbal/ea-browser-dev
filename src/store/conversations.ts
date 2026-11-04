@@ -80,15 +80,17 @@ export async function updateConversation(
   return next;
 }
 
-/** Deletes a conversation with its entries, attachments and run record. */
+/** Deletes a conversation with its entries, attachments, run record and evidence. */
 export async function deleteConversation(id: string): Promise<void> {
   const database = await db();
-  const tx = database.transaction(['conversations', 'entries', 'blobs', 'runs'], 'readwrite');
+  const tx = database.transaction(['conversations', 'entries', 'blobs', 'runs', 'evidence'], 'readwrite');
   await tx.objectStore('conversations').delete(id);
   for (const store of ['entries', 'blobs'] as const) {
     const keys = await tx.objectStore(store).index('conversationId').getAllKeys(id);
     for (const key of keys) await tx.objectStore(store).delete(key);
   }
+  const evidenceKeys = await tx.objectStore('evidence').index('conversationId').getAllKeys(id);
+  for (const key of evidenceKeys) await tx.objectStore('evidence').delete(key);
   await tx.objectStore('runs').delete(id);
   await tx.done;
 }
@@ -182,7 +184,7 @@ export async function listBlobs(conversationId: string): Promise<StoredBlob[]> {
 
 export async function deleteEverything(): Promise<void> {
   const database = await db();
-  const names = ['conversations', 'entries', 'runs', 'blobs'] as const;
+  const names = ['conversations', 'entries', 'runs', 'blobs', 'evidence'] as const;
   const tx = database.transaction([...names], 'readwrite');
   await Promise.all(names.map(name => tx.objectStore(name).clear()));
   await tx.done;
