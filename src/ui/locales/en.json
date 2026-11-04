@@ -493,5 +493,11 @@
   "plan.step": "Step {n}",
   "audit.view": "View audit",
   "audit.hide": "Hide audit",
-  "audit.empty": "No audit events for this run."
+  "audit.empty": "No audit events for this run.",
+  "plan.marker": "Plan step {n}",
+  "plan.deviation": "Took a different path",
+  "cleanup.offer": "Close the {n} tabs this task opened?",
+  "cleanup.close": "Close tabs",
+  "cleanup.keep": "Keep",
+  "report.fallback": "The report could not be shown; the answer above is the full result."
 }

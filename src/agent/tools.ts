@@ -89,7 +89,16 @@ export const DONE_TOOL: AgentTool = {
     type: 'object',
     properties: {
       outcome: { type: 'string', enum: ['success', 'partial', 'failed'] },
-      summary: { type: 'string', description: 'The answer for the user, in Markdown' },
+      summary: {
+        type: 'string',
+        description:
+          'The answer for the user, in Markdown. When you also provide a report, keep the summary to one short line that introduces it.',
+      },
+      report: {
+        type: 'object',
+        description:
+          'Optional structured result, validated before render. Shape: {"components": [...]} with one to six of: {"type": "fact-list", "facts": [{"label": "...", "value": "..."}]}, {"type": "table", "columns": ["..."], "rows": [["..."]]}, {"type": "summary", "text": "..."}. Use it when the result is a table or a list of facts.',
+      },
     },
     required: ['outcome', 'summary'],
     additionalProperties: false,

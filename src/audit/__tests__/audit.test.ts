@@ -61,7 +61,7 @@ describe('assembleAudit', () => {
       conversationId: c.id,
       runId: 'r1',
       leafEntryId: null,
-      status: 'completed' as const,
+      status: 'done' as const,
       outcome: 'success' as const,
       steering: [],
       turns: 2,
@@ -84,7 +84,7 @@ describe('assembleAudit', () => {
     const report = await assembleAudit(c.id);
     const joined = report.lines.map(l => l.text).join('\n');
     expect(joined).toContain('You approved the plan (1 steps).');
-    expect(joined).toContain('The run completed (success). About 1,000 tokens');
+    expect(joined).toContain('The run done (success). About 1,000 tokens');
     expect(report.plan?.steps).toBe(1);
   });
 });

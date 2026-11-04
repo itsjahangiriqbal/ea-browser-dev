@@ -98,6 +98,8 @@ export function toDisplay(branch: Entry[]): DisplayEntry[] {
         bytes: data.bytes,
         at: e.at,
       });
+    } else if (e.type === 'ui' && e.kind === 'report') {
+      out.push({ kind: 'report', id: e.id, at: e.at, data: e.data });
     } else if (e.type === 'ui' && e.kind === 'notice') {
       const data = e.data as { text: string; tone?: 'info' | 'warn' | 'error' };
       out.push({ kind: 'notice', id: e.id, text: data.text, tone: data.tone ?? 'info', at: e.at });

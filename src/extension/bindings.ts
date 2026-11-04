@@ -200,6 +200,14 @@ export class TabScope {
     return Object.values(state.tabs).filter(b => b.conversationId === conversationId && b.origin === 'agent').length;
   }
 
+  /** The tab ids the agent itself opened for this conversation (never the user's own). */
+  async agentTabsOf(conversationId: string): Promise<number[]> {
+    const state = await load();
+    return Object.entries(state.tabs)
+      .filter(([, b]) => b.conversationId === conversationId && b.origin === 'agent')
+      .map(([tabId]) => Number(tabId));
+  }
+
   /** The group's title and the toolbar badge on its tabs. */
   async status(conversationId: string, status: RunStatus, title: string): Promise<void> {
     const state = await load();

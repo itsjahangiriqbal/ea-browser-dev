@@ -314,6 +314,23 @@ export function Cards({ prompts, answer }: { prompts: OpenPrompt[]; answer: (id:
             return <SaveFileCard key={p.id} prompt={p} answer={reply} />;
           case 'plan':
             return <PlanCard key={p.id} prompt={p} answer={reply} />;
+          case 'cleanup-offer': {
+            const count = Number(p.data.count ?? 0);
+            return (
+              <div
+                key={p.id}
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-nb-border bg-nb-surface px-3 py-2 text-sm"
+                data-role="cleanup-offer">
+                <span className="min-w-0 flex-1">{t('cleanup.offer', { n: count })}</span>
+                <button type="button" className={primary} onClick={() => reply('close')}>
+                  {t('cleanup.close')}
+                </button>
+                <button type="button" className={secondary} onClick={() => reply('keep')}>
+                  {t('cleanup.keep')}
+                </button>
+              </div>
+            );
+          }
           default:
             return null;
         }

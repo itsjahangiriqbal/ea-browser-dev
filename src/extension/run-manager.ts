@@ -1460,6 +1460,13 @@ export class RunManager {
         if (record.plan) {
           record.plan.status =
             end.status === 'stopped' ? 'stopped' : end.status === 'failed' ? 'failed' : 'completed';
+          // The agent marks its own deviations in the final answer; they are persisted on the plan for the audit.
+          const deviations: string[] = [];
+          for (const m of (end.summary ?? '').matchAll(/\[plan:deviation\]\s*([^\[]*)/g)) {
+            const text = m[1].trim().slice(0, 200);
+            if (text) deviations.push(text);
+          }
+          if (deviations.length) record.plan.deviations = deviations;
           await putRun(record);
         }
         if (end.status === 'failed' && end.reason) await this.#notice(conversationId, end.reason, 'error');
@@ -1495,6 +1502,23 @@ export class RunManager {
         if (!controller.signal.aborted) await this.#sendQueued(conversationId);
         // `/compact` that reached the run after its last turn is done now.
         if (loopRef?.compactionPending && !this.#runs.has(conversationId)) await this.#compact(conversationId);
+      }
+      // C6: the tab cleanup offer, after the withdraw so it survives it. Only the tabs the agent itself opened, and
+      // only when the setting asks.
+      try {
+        const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;
+        const agentTabs = await this.scope.agentTabsOf(conversationId);
+        if (settings.agentTabsOnEnd === 'ask' && record.status !== 'failed' && agentTabs.length > 0) {
+          const answer = await this.broker.open<'close' | 'keep'>(
+            conversationId,
+            'cleanup-offer',
+            { count: agentTabs.length },
+            new AbortController().signal,
+          );
+          if (answer === 'close') await chrome.tabs.remove(agentTabs).catch(() => undefined);
+        }
+      } catch (error) {
+        console.error('[cleanup] offer failed', error);
       }
     })();
     this.#runs.set(conversationId, { runId, controller, done });

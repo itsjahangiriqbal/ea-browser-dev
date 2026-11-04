@@ -493,5 +493,11 @@
   "plan.step": "步驟 {n}",
   "audit.view": "檢視稽核",
   "audit.hide": "隱藏稽核",
-  "audit.empty": "本次任務沒有可稽核的事件。"
+  "audit.empty": "本次任務沒有可稽核的事件。",
+  "plan.marker": "計畫步驟 {n}",
+  "plan.deviation": "採取了不同的路徑",
+  "cleanup.offer": "關閉此任務開啟的 {n} 個標籤頁？",
+  "cleanup.close": "關閉標籤頁",
+  "cleanup.keep": "保留",
+  "report.fallback": "報告無法顯示；上方回答即完整結果。"
 }

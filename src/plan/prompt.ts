@@ -48,5 +48,5 @@ The user approved this plan for the run. Work through its steps in order, in thi
 ${list}
 
 - In the text of each reply, state which plan step you are working on, as [plan:2].
-- Follow the plan as written. If a step turns out impossible, finish the run and say which step and why.`;
+- Follow the plan as written. If a step turns out impossible and you take a different path, say which step and why in your final answer, and mark it as [plan:deviation] right there.`;
 }

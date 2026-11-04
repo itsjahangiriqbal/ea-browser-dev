@@ -1,6 +1,7 @@
 import './registry';
 import './evidence';
 import './plan';
+import './report';
 import './frame-tree';
 import './fixtures-a';
 import './panel-screenshot';

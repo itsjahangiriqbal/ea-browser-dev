@@ -13,6 +13,7 @@ import en from '@src/ui/locales/en.json';
 import { Markdown } from './Markdown';
 import { EvidenceChip } from './EvidenceChip';
 import { AuditView } from './AuditView';
+import { ReportView } from '@src/report-ui/ReportView';
 import { Activity, phaseOf } from './Activity';
 import { messageTime, messageTimeFull } from './message-time';
 import { ArrowDownIcon, CheckIcon, CopyIcon, FileIcon, PencilIcon, RestartIcon } from '@src/ui/icons';
@@ -277,6 +278,12 @@ function ItemView({
     );
   }
   if (item.kind === 'download') return <SavedFile name={item.name} downloadId={item.downloadId} bytes={item.bytes} />;
+  if (item.kind === 'report')
+    return (
+      <div className="text-sm">
+        <ReportView payload={item.data as import('@src/report-ui/schema').ReportPayload} />
+      </div>
+    );
   return <RunView item={item} now={now} streaming={streaming} live={live} settled={settled} conversationId={conversationId} />;
 }
 
@@ -409,16 +416,34 @@ function UserMessage({
   );
 }
 
-/** A reply's text with [ev:ID] citations rendered as chips; a cited id with no recorded read is the unsourced marker. */
+/** A reply's text with [ev:ID] citations as chips and [plan:N] step markers as plan tags; unknown citations degrade. */
 function ReplyText({ text, tools }: { text: string; tools: ToolRow[] }) {
-  const parts = text.split(/(\[ev:[A-Za-z0-9-]+\])/g);
+  const parts = text.split(/(\[ev:[A-Za-z0-9-]+\]|\[plan:\d+\]|\[plan:deviation\])/g);
   if (parts.length === 1) return <Markdown text={text} />;
   return (
     <>
       {parts.map((part, i) => {
-        const match = /^\[ev:([A-Za-z0-9-]+)\]$/.exec(part);
-        if (!match) return <Markdown key={i} text={part} />;
-        return <EvidenceChip key={i} evidence={tools.find(t => t.evidence?.id === match[1])?.evidence} />;
+        const ev = /^\[ev:([A-Za-z0-9-]+)\]$/.exec(part);
+        if (ev) return <EvidenceChip key={i} evidence={tools.find(t => t.evidence?.id === ev[1])?.evidence} />;
+        const step = /^\[plan:(\d+)\]$/.exec(part);
+        if (step)
+          return (
+            <span
+              key={i}
+              className="inline-flex items-center rounded-full border border-nb-border bg-nb-surface px-1.5 py-px align-middle text-[10px] text-nb-muted"
+              title={t('plan.step', { n: Number(step[1]) })}>
+              {t('plan.marker', { n: Number(step[1]) })}
+            </span>
+          );
+        if (part === '[plan:deviation]')
+          return (
+            <span
+              key={i}
+              className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-px align-middle text-[10px] text-amber-700 dark:text-amber-400">
+              {t('plan.deviation')}
+            </span>
+          );
+        return <Markdown key={i} text={part} />;
       })}
     </>
   );

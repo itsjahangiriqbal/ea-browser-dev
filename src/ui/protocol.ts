@@ -140,11 +140,13 @@ export type DisplayEntry =
     }
   | { kind: 'notice'; id: string; text: string; tone: 'info' | 'warn' | 'error'; at: string }
   /** A file the agent saved, with Open and Show in folder. */
-  | { kind: 'download'; id: string; name: string; downloadId: number; bytes: number; at: string };
+  | { kind: 'download'; id: string; name: string; downloadId: number; bytes: number; at: string }
+  /** A validated structured report from the registry. */
+  | { kind: 'report'; id: string; at: string; data: unknown };
 
 export interface OpenPrompt {
   id: string;
-  kind: 'write-card' | 'handover' | 'ask-takeover' | 'ask-input' | 'save-file' | 'confirm' | 'plan';
+  kind: 'write-card' | 'handover' | 'ask-takeover' | 'ask-input' | 'save-file' | 'confirm' | 'plan' | 'cleanup-offer';
   conversationId: string;
   tabId?: number;
   /** Everything the card shows; fixed titles and lines are the panel's own strings. */

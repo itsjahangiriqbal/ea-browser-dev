@@ -24,6 +24,7 @@ import { runCompaction, runShorten } from './compaction';
 import { attachmentBytes, attachmentParts, readAttachment } from './attachments';
 import { learnFrom, turnEffort } from './run';
 import type { ResolvedModel } from './run';
+import { gateReport } from '@src/report-ui/schema';
 import { allTools, DONE_TOOL, kindOf, PAGE_ACTIONS } from './tools';
 import type { AgentTool, ToolKind } from './tools';
 
@@ -722,6 +723,16 @@ export class AgentLoop {
     this.#doneRefusals = 0;
     const lost = unverifiedLines(this.#debt);
     if (lost.length) summary = `${summary}\n\n${lost.map(l => `- ${l}`).join('\n')}`;
+    // M4: a structured report rides with done when the model provides one; the gate validates it, and an invalid or
+    // oversized payload is dropped here (the summary remains the answer, which is the fallback that never breaks).
+    const report = gateReport(args.report);
+    if (report) {
+      const entry = await this.writer.ui('report', report);
+      this.options.emit({
+        type: 'message_end',
+        entry: { kind: 'report', id: entry.id, at: entry.at, data: report },
+      });
+    }
     return { call, kind, text: 'done: the run ends.', isError: false, done: { outcome: outcomeArg, summary } };
   }
 
