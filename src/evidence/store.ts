@@ -29,6 +29,15 @@ export async function evidenceForConversation(conversationId: string): Promise<E
   return (await db()).getAllFromIndex('evidence', 'conversationId', conversationId);
 }
 
+/** Deletes every record of one conversation, in its own transaction. */
+export async function deleteEvidenceForConversation(conversationId: string): Promise<void> {
+  const database = await db();
+  const tx = database.transaction('evidence', 'readwrite');
+  const keys = await tx.objectStore('evidence').index('conversationId').getAllKeys(conversationId);
+  for (const key of keys) await tx.objectStore('evidence').delete(key);
+  await tx.done;
+}
+
 export async function countEvidence(): Promise<number> {
   return (await db()).count('evidence');
 }

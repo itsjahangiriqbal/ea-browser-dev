@@ -466,5 +466,18 @@
   "evidence.captured": "Captured {time}",
   "evidence.viewSource": "Open source page",
   "evidence.notVerified": "Not verified",
-  "evidence.notVerifiedHint": "The agent stated this without a recorded source to check it against."
+  "evidence.notVerifiedHint": "The agent stated this without a recorded source to check it against.",
+  "settings.nav.watchers": "Watchers",
+  "watchers.title": "Page watchers",
+  "watchers.description": "Watch a page for changes. EA Browser checks when you ask, and every change is recorded with what changed, when, and the source.",
+  "watchers.urlPlaceholder": "https://example.com/page",
+  "watchers.namePlaceholder": "Name (optional)",
+  "watchers.add": "Watch",
+  "watchers.invalidUrl": "Enter a valid page URL.",
+  "watchers.duplicate": "That page is already watched.",
+  "watchers.lastChecked": "Last checked {time}",
+  "watchers.neverChecked": "Not checked yet",
+  "watchers.checkNow": "Check now",
+  "watchers.remove": "Remove",
+  "watchers.checkFailed": "Check failed: {message}"
 }

@@ -142,6 +142,10 @@ export function installTestHook(tabId: number, target: 'panel' | 'options' = 'pa
           input: input?.value ?? '',
           inputDisabled: input?.disabled ?? null,
           activityImages: document.querySelectorAll('[data-role="activity"] img').length,
+          activityText: document.querySelector('[data-role="activity"]')?.textContent ?? null,
+          activityChips: [...document.querySelectorAll<HTMLElement>('[data-role="activity"] button')].map(
+            b => b.innerText,
+          ),
           chipImages: document.querySelectorAll('[data-role="chips"] img').length,
           // Icon buttons have no text, so their labels are read separately.
           buttons: [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')),

@@ -466,5 +466,18 @@
   "evidence.captured": "擷取於 {time}",
   "evidence.viewSource": "開啟來源頁面",
   "evidence.notVerified": "未驗證",
-  "evidence.notVerifiedHint": "智能體陳述了這一點，但沒有可核對的已記錄來源。"
+  "evidence.notVerifiedHint": "智能體陳述了這一點，但沒有可核對的已記錄來源。",
+  "settings.nav.watchers": "頁面監視",
+  "watchers.title": "頁面監視",
+  "watchers.description": "監視頁面的變化。EA Browser 在你要求時檢查，每次變化都會記錄改了什麼、什麼時候、來自哪個來源。",
+  "watchers.urlPlaceholder": "https://example.com/page",
+  "watchers.namePlaceholder": "名稱（可選）",
+  "watchers.add": "監視",
+  "watchers.invalidUrl": "請輸入有效的頁面網址。",
+  "watchers.duplicate": "該頁面已在監視中。",
+  "watchers.lastChecked": "上次檢查 {time}",
+  "watchers.neverChecked": "尚未檢查",
+  "watchers.checkNow": "立即檢查",
+  "watchers.remove": "移除",
+  "watchers.checkFailed": "檢查失敗：{message}"
 }

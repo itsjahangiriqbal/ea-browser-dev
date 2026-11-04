@@ -466,5 +466,18 @@
   "evidence.captured": "捕获于 {time}",
   "evidence.viewSource": "打开来源页面",
   "evidence.notVerified": "未验证",
-  "evidence.notVerifiedHint": "智能体陈述了这一点，但没有可核对的已记录来源。"
+  "evidence.notVerifiedHint": "智能体陈述了这一点，但没有可核对的已记录来源。",
+  "settings.nav.watchers": "页面监视",
+  "watchers.title": "页面监视",
+  "watchers.description": "监视页面的变化。EA Browser 在你要求时检查，每次变化都会记录改了什么、什么时候、来自哪个来源。",
+  "watchers.urlPlaceholder": "https://example.com/page",
+  "watchers.namePlaceholder": "名称（可选）",
+  "watchers.add": "监视",
+  "watchers.invalidUrl": "请输入有效的页面网址。",
+  "watchers.duplicate": "该页面已在监视中。",
+  "watchers.lastChecked": "上次检查 {time}",
+  "watchers.neverChecked": "尚未检查",
+  "watchers.checkNow": "立即检查",
+  "watchers.remove": "移除",
+  "watchers.checkFailed": "检查失败：{message}"
 }

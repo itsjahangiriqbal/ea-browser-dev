@@ -1,4 +1,5 @@
 import './registry';
+import './evidence';
 import './frame-tree';
 import './fixtures-a';
 import './panel-screenshot';

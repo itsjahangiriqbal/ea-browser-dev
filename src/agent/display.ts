@@ -81,6 +81,7 @@ export function toDisplay(branch: Entry[]): DisplayEntry[] {
           if (!row) continue;
           row.text = p.text;
           row.result = e.result;
+          if (p.evidence) row.evidence = p.evidence;
           const image = e.message.parts.find(x => x.type === 'image');
           if (image?.type === 'image' && image.thumb) row.thumbnail = image.thumb;
           const skipped = p.text.startsWith('skipped:');
