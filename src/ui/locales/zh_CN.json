@@ -490,5 +490,8 @@
   "plan.cancel": "取消",
   "plan.approveHint": "此计划不更改页面。",
   "plan.stepRemove": "删除步骤",
-  "plan.step": "步骤 {n}"
+  "plan.step": "步骤 {n}",
+  "audit.view": "查看审计",
+  "audit.hide": "隐藏审计",
+  "audit.empty": "本次任务没有可审计的事件。"
 }

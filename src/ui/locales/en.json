@@ -490,5 +490,8 @@
   "plan.cancel": "Cancel",
   "plan.approveHint": "No page changes in this plan.",
   "plan.stepRemove": "Remove step",
-  "plan.step": "Step {n}"
+  "plan.step": "Step {n}",
+  "audit.view": "View audit",
+  "audit.hide": "Hide audit",
+  "audit.empty": "No audit events for this run."
 }

@@ -490,5 +490,8 @@
   "plan.cancel": "取消",
   "plan.approveHint": "此計畫不變更頁面。",
   "plan.stepRemove": "刪除步驟",
-  "plan.step": "步驟 {n}"
+  "plan.step": "步驟 {n}",
+  "audit.view": "檢視稽核",
+  "audit.hide": "隱藏稽核",
+  "audit.empty": "本次任務沒有可稽核的事件。"
 }

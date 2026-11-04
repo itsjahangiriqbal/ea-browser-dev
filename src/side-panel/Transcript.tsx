@@ -12,6 +12,7 @@ import type { MessageKey } from '@src/ui/i18n';
 import en from '@src/ui/locales/en.json';
 import { Markdown } from './Markdown';
 import { EvidenceChip } from './EvidenceChip';
+import { AuditView } from './AuditView';
 import { Activity, phaseOf } from './Activity';
 import { messageTime, messageTimeFull } from './message-time';
 import { ArrowDownIcon, CheckIcon, CopyIcon, FileIcon, PencilIcon, RestartIcon } from '@src/ui/icons';
@@ -75,6 +76,7 @@ export function Transcript({
   live,
   footer,
   actions,
+  conversationId,
 }: {
   entries: DisplayEntry[];
   streaming: { id: string; text: string } | null;
@@ -82,6 +84,7 @@ export function Transcript({
   live?: { startedAt?: string; waiting: boolean };
   footer?: ReactNode;
   actions?: MessageActions;
+  conversationId?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -128,6 +131,7 @@ export function Transcript({
                 settled={i < settledBefore}
                 actions={actions}
                 retry={item === lastItem && item.kind === 'notice' && item.tone === 'error'}
+                conversationId={conversationId}
               />
             </li>
           ))}
@@ -230,6 +234,7 @@ function ItemView({
   settled,
   actions,
   retry,
+  conversationId,
 }: {
   item: Item;
   now: number;
@@ -239,6 +244,7 @@ function ItemView({
   settled: boolean;
   actions?: MessageActions;
   retry: boolean;
+  conversationId?: string;
 }) {
   if (item.kind === 'user')
     return (
@@ -271,7 +277,7 @@ function ItemView({
     );
   }
   if (item.kind === 'download') return <SavedFile name={item.name} downloadId={item.downloadId} bytes={item.bytes} />;
-  return <RunView item={item} now={now} streaming={streaming} live={live} settled={settled} />;
+  return <RunView item={item} now={now} streaming={streaming} live={live} settled={settled} conversationId={conversationId} />;
 }
 
 /**
@@ -424,12 +430,14 @@ function RunView({
   streaming,
   live,
   settled,
+  conversationId,
 }: {
   item: RunItem;
   now: number;
   streaming: { id: string; text: string } | null;
   live?: { waiting: boolean };
   settled: boolean;
+  conversationId?: string;
 }) {  const { replies, opened, start } = item;
   const rows: ToolRow[] = runRows(
     replies.flatMap(r => r.tools),
@@ -468,6 +476,7 @@ function RunView({
           <Time at={last.at} now={now} />
         </div>
       ) : null}
+      {settled && conversationId ? <AuditView conversationId={conversationId} /> : null}
     </div>
   );
 }

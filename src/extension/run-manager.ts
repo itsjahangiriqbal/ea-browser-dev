@@ -7,6 +7,7 @@ import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
 import { loopEvidenceCapture } from '@src/evidence/capture';
+import { estimateLabel } from '@src/plan/prices';
 import { draftPlan } from '@src/plan/service';
 import { bindingIntent } from '@src/plan/prompt';
 import type { PlanAnswer, PlanRecord, PlanStep } from '@src/plan/types';
@@ -1327,7 +1328,14 @@ export class RunManager {
       record.plan = { ...plan };
       await putRun(record);
       await this.#setStatus(record, 'awaiting_user');
-      const answer = await this.broker.open<PlanAnswer>(conversationId, 'plan', { steps }, signal);
+      const estimate = estimateLabel({
+        taskChars: task.length,
+        planChars: steps.map(s => s.text).join(' ').length,
+        factor: model.profile.countFactor ?? 1,
+        provider: record.model?.provider,
+        model: model.ref.model,
+      });
+      const answer = await this.broker.open<PlanAnswer>(conversationId, 'plan', { steps, estimate }, signal);
       if (answer === 'withdrawn') {
         plan.status = 'stopped';
         record.plan = { ...plan };

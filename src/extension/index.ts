@@ -9,7 +9,8 @@ import { analyticsReady, listenForSwitches, recordInstall } from './analytics';
 import { setUninstallPage } from './uninstall';
 import { openWhatsNew } from '@src/store/whats-new';
 import { WHATS_NEW, releaseOf } from '@src/ui/whats-new';
-import { DATA_REQUEST } from '@src/ui/protocol';
+import { AUDIT_REQUEST, DATA_REQUEST } from '@src/ui/protocol';
+import { assembleAudit } from '@src/audit/assemble';
 
 export const runManager = new RunManager();
 listenForPanels(runManager);
@@ -40,6 +41,16 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   const done = m.op === 'delete-all' ? runManager.deleteAll() : Promise.reject(new Error('unknown request'));
   done.then(
     () => reply({ ok: true }),
+    error => reply({ ok: false, error: String(error) }),
+  );
+  return true;
+});
+// View audit: the run's plain-language timeline, assembled from the durable records only.
+chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
+  const m = message as { type?: string; conversationId?: string };
+  if (m?.type !== AUDIT_REQUEST || sender.id !== chrome.runtime.id || !m.conversationId) return;
+  assembleAudit(m.conversationId).then(
+    report => reply({ ok: true, report }),
     error => reply({ ok: false, error: String(error) }),
   );
   return true;

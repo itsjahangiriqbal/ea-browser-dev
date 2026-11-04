@@ -237,3 +237,5 @@ export type PanelEvent = PanelEventBody & { seq: number; conversationId: string 
  * `{ type: DATA_REQUEST, op: 'delete-all' }`, answered with `{ ok: true }`.
  */
 export const DATA_REQUEST = 'nb.data';
+/** View audit: `{ type: AUDIT_REQUEST, conversationId }`, answered with `{ ok, report }` (the run's plain-language timeline). */
+export const AUDIT_REQUEST = 'nb.audit';

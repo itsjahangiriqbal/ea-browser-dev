@@ -42,6 +42,9 @@ export function PlanCard({ prompt, answer }: { prompt: OpenPrompt; answer: (a: P
           <span className="rounded-full bg-nb-bg px-1.5 py-px text-[10px] text-nb-muted">{t('plan.approveHint')}</span>
         ) : null}
       </div>
+      {typeof prompt.data.estimate === 'string' ? (
+        <p className="text-xs text-nb-muted">{prompt.data.estimate}</p>
+      ) : null}
       <ol className="flex flex-col gap-1.5">
         {steps.map((s, i) =>
           removed.has(i) ? null : (
