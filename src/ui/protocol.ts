@@ -142,7 +142,9 @@ export type DisplayEntry =
   /** A file the agent saved, with Open and Show in folder. */
   | { kind: 'download'; id: string; name: string; downloadId: number; bytes: number; at: string }
   /** A validated structured report from the registry. */
-  | { kind: 'report'; id: string; at: string; data: unknown };
+  | { kind: 'report'; id: string; at: string; data: unknown }
+  /** The approved plan, shown as the artifact the run works under. */
+  | { kind: 'plan'; id: string; at: string; steps: Array<{ n: number; text: string; mutates: boolean }> };
 
 export interface OpenPrompt {
   id: string;

@@ -29,10 +29,20 @@ export const SummarySchema = z.object({
   text: z.string().min(1).max(2_000),
 });
 
+export const ChoicesSchema = z.object({
+  type: z.literal('choices'),
+  question: z.string().min(1).max(200),
+  options: z
+    .array(z.object({ label: z.string().min(1).max(80), send: z.string().min(1).max(300) }))
+    .min(2)
+    .max(4),
+});
+
 export const ReportComponentSchema = z.discriminatedUnion('type', [
   FactListSchema,
   TableSchema,
   SummarySchema,
+  ChoicesSchema,
 ]);
 export type ReportComponent = z.infer<typeof ReportComponentSchema>;
 

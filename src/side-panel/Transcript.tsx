@@ -14,6 +14,92 @@ import { Markdown } from './Markdown';
 import { EvidenceChip } from './EvidenceChip';
 import { AuditView } from './AuditView';
 import { ReportView } from '@src/report-ui/ReportView';
+
+const URL_RE = /(https?:\/\/[^\s<>"')\]]+)/g;
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+/** A URL shown as a container: what it is, and what can be done with it. */
+function LinkCard({ url, onAsk }: { url: string; onAsk?: (text: string) => void }) {
+  const [copied, setCopied] = useState(false);
+  const host = hostOf(url);
+  const path = (() => {
+    try {
+      const u = new URL(url);
+      return u.pathname === '/' ? '' : u.pathname;
+    } catch {
+      return '';
+    }
+  })();
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border border-nb-border bg-nb-surface px-2.5 py-2" data-role="link-card">
+      <div className="flex items-center gap-1.5">
+        <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-nb-accent/15 text-[10px] font-semibold text-nb-accent">
+          {host.charAt(0).toUpperCase()}
+        </span>
+        <span className="min-w-0 truncate text-xs font-medium">{host}</span>
+        <span className="min-w-0 truncate text-[11px] text-nb-muted">{decodeURIComponent(path)}</span>
+      </div>
+      <div className="flex items-center gap-2 text-[11px]">
+        <a className="text-nb-link underline" href={url} target="_blank" rel="noreferrer">
+          {t('link.open')}
+        </a>
+        <button
+          type="button"
+          className="text-nb-muted underline transition-colors hover:text-nb-fg"
+          onClick={() => {
+            void navigator.clipboard?.writeText(url).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            });
+          }}>
+          {copied ? t('msg.copied') : t('link.copy')}
+        </button>
+        {onAsk ? (
+          <button
+            type="button"
+            className="text-nb-muted underline transition-colors hover:text-nb-fg"
+            onClick={() => onAsk(`Tell me about this page: ${url}`)}>
+            {t('link.ask')}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Splits a message into URL-dominant cards and the rest; a message that is mostly a link becomes a card. */
+function UrlAware({ text, onAsk }: { text: string; onAsk?: (t: string) => void }) {
+  const parts = text.split(URL_RE);
+  const cards = parts.filter(p => URL_RE.test(p));
+  if (!cards.length) return <>{text}</>;
+  const rest = parts.filter(p => !URL_RE.test(p)).join(' ').trim();
+  const dominant = rest.length <= 30;
+  return (
+    <div className={dominant ? 'flex flex-col gap-1.5' : 'whitespace-pre-wrap break-words'}>
+      {dominant
+        ? cards.map((u, i) => (
+            <LinkCard key={i} url={u} onAsk={onAsk} />
+          ))
+        : parts.map((p, i) =>
+            URL_RE.test(p) ? (
+              <a key={i} className="break-all text-nb-link underline" href={p} target="_blank" rel="noreferrer">
+                {p}
+              </a>
+            ) : (
+              <span key={i}>{p}</span>
+            ),
+          )}
+      {dominant && rest ? <span>{rest}</span> : null}
+    </div>
+  );
+}
 import { Activity, phaseOf } from './Activity';
 import { messageTime, messageTimeFull } from './message-time';
 import { ArrowDownIcon, CheckIcon, CopyIcon, FileIcon, PencilIcon, RestartIcon } from '@src/ui/icons';
@@ -284,6 +370,19 @@ function ItemView({
         <ReportView payload={item.data as import('@src/report-ui/schema').ReportPayload} />
       </div>
     );
+  if (item.kind === 'plan')
+    return (
+      <div className="rounded-xl border border-nb-accent/40 bg-nb-surface px-3 py-2" data-role="plan-approved">
+        <p className="text-xs font-semibold text-nb-muted">{t('plan.approvedTitle')}</p>
+        <ol className="mt-1 flex flex-col gap-0.5 text-sm">
+          {item.steps.map(st => (
+            <li key={st.n}>
+              {st.n}. {st.text}
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
   return <RunView item={item} now={now} streaming={streaming} live={live} settled={settled} conversationId={conversationId} />;
 }
 
@@ -380,7 +479,10 @@ function UserMessage({
             <span className="block truncate text-nb-muted">{q.title || q.url}</span>
           </blockquote>
         ))}
-        {text}
+        <UrlAware
+          text={text}
+          onAsk={t => window.dispatchEvent(new CustomEvent('nb-send', { detail: t }))}
+        />
         <AttachmentChips files={(attachments ?? []).map(ref => ({ ref }))} />
       </div>
       {/* Over the gap below the message, shown on hover or while a button in it has focus; the buttons stay in place
@@ -443,6 +545,7 @@ function ReplyText({ text, tools }: { text: string; tools: ToolRow[] }) {
               {t('plan.deviation')}
             </span>
           );
+        if (URL_RE.test(part)) return <UrlAware key={i} text={part} />;
         return <Markdown key={i} text={part} />;
       })}
     </>

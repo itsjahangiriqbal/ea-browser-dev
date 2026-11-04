@@ -499,5 +499,9 @@
   "cleanup.offer": "關閉此任務開啟的 {n} 個標籤頁？",
   "cleanup.close": "關閉標籤頁",
   "cleanup.keep": "保留",
-  "report.fallback": "報告無法顯示；上方回答即完整結果。"
+  "report.fallback": "報告無法顯示；上方回答即完整結果。",
+  "link.open": "開啟",
+  "link.copy": "複製",
+  "link.ask": "詢問這個頁面",
+  "plan.approvedTitle": "已核准的計畫"
 }

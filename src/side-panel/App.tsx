@@ -284,6 +284,13 @@ export function App() {
     if (client) client.send({ type: 'new-chat', tabId: client.tabId });
   };
 
+  // The report registry's choice buttons send their message through this bus.
+  useEffect(() => {
+    const onSend = (e: Event) => sendMessage((e as CustomEvent<string>).detail);
+    window.addEventListener('nb-send', onSend);
+    return () => window.removeEventListener('nb-send', onSend);
+  });
+
   /**
    * Sends what the composer holds with `text`. A shortcut adds its start page, mode and model; while the agent works,
    * the text joins the queue and the start page is not opened.

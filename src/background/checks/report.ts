@@ -65,9 +65,18 @@ defineCheck({
           ],
         },
       ]);
-      await panel(page.id!, 'type-send', { text: 'The fees, as a table' });
+      await panel(page.id!, 'type-send', { text: `${FIXTURE_ORIGIN}/c-text.html the fees, as a table` });
       const conversationId = await until(() => conversationOf(page.id!), id => !!id, 'conversation');
       try {
+        // The user's message carries a URL: it renders as the link container, with the ask affordance.
+        report.linkCard = await until(
+          async () => {
+            const body = (await panel(page.id!, 'read')).body;
+            return body.includes('Ask about this page') && body.includes('Open');
+          },
+          ok => ok,
+          'link card',
+        );
         report.tableRenders = await until(
           async () => {
             const body = (await panel(page.id!, 'read')).body;
@@ -118,6 +127,45 @@ defineCheck({
         ok => ok,
         'fallback',
       );
+      // Task 3: a choices payload renders actionable buttons; clicking one sends its message.
+      await scriptReplies([
+        {
+          toolCalls: [
+            {
+              name: 'done',
+              input: {
+                outcome: 'success',
+                summary: 'Where next?',
+                report: {
+                  components: [
+                    {
+                      type: 'choices',
+                      question: 'What should EA Browser do next?',
+                      options: [
+                        { label: 'Compare plans', send: 'Compare the plans on this page' },
+                        { label: 'Summarize', send: 'Summarize this page' },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      ]);
+      await panel(page.id!, 'type-send', { text: 'One more question' });
+      report.choicesRender = await until(
+        async () => (await panel(page.id!, 'read')).body.includes('Compare plans'),
+        ok => ok,
+        'choice buttons',
+      );
+      await panel(page.id!, 'click', { label: 'Compare plans' });
+      report.choiceSends = await until(
+        async () => (await panel(page.id!, 'read')).body.includes('Compare the plans on this page'),
+        ok => ok,
+        'choice sent',
+      );
+
       const failed = Object.entries(report).filter(([k, v]) => k !== 'image' && !v);
       if (failed.length) throw new Error(`failed: ${JSON.stringify(report)}`);
       return report;

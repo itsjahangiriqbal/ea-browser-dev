@@ -499,5 +499,9 @@
   "cleanup.offer": "关闭此任务打开的 {n} 个标签页？",
   "cleanup.close": "关闭标签页",
   "cleanup.keep": "保留",
-  "report.fallback": "报告无法显示；上方回答即完整结果。"
+  "report.fallback": "报告无法显示；上方回答即完整结果。",
+  "link.open": "打开",
+  "link.copy": "复制",
+  "link.ask": "询问这个页面",
+  "plan.approvedTitle": "已批准的计划"
 }

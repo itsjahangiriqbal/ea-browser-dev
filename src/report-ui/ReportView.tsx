@@ -47,6 +47,23 @@ function Component({ c }: { c: ReportComponent }) {
         </table>
       </div>
     );
+  if (c.type === 'choices')
+    return (
+      <div className="flex flex-col gap-1">
+        <p className="text-sm">{c.question}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {c.options.map((o, i) => (
+            <button
+              key={i}
+              type="button"
+              className="rounded-lg border border-nb-accent/60 bg-nb-bg px-2.5 py-1 text-left text-sm text-nb-fg transition-colors hover:bg-nb-surface"
+              onClick={() => window.dispatchEvent(new CustomEvent('nb-send', { detail: o.send }))}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
   return <p className="whitespace-pre-wrap">{c.text}</p>;
 }
 

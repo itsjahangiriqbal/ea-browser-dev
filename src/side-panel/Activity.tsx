@@ -105,13 +105,20 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
   );
 }
 
+/** The calls worth calling out in the experience; everything else is the machinery, dimmed. */
+const TIER_A = new Set(['snapshot', 'read', 'find', 'navigate', 'download', 'click', 'type', 'fill_form', 'upload', 'screenshot']);
+
 function Row({ row }: { row: ToolRow }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(row.status === 'failed');
   const line = activityLine(row);
   const status = STATUS[row.status];
   const result = row.result as { receipt?: unknown; error?: { hint?: string } } | undefined;
+  const tierA = TIER_A.has(row.tool);
   return (
-    <li className="flex flex-col">
+    <li
+      className={`flex flex-col ${tierA ? 'border-l-2 border-nb-accent/50 pl-1.5' : 'opacity-60'} ${
+        row.status === 'failed' ? 'opacity-100' : ''
+      }`}>
       <button
         type="button"
         aria-expanded={open}

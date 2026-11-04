@@ -499,5 +499,9 @@
   "cleanup.offer": "Close the {n} tabs this task opened?",
   "cleanup.close": "Close tabs",
   "cleanup.keep": "Keep",
-  "report.fallback": "The report could not be shown; the answer above is the full result."
+  "report.fallback": "The report could not be shown; the answer above is the full result.",
+  "link.open": "Open",
+  "link.copy": "Copy",
+  "link.ask": "Ask about this page",
+  "plan.approvedTitle": "Approved plan"
 }

@@ -1282,6 +1282,7 @@ export class RunManager {
    */
   async #planGate(
     conversationId: string,
+    runId: string,
     record: RunRecord,
     model: ResolvedModel,
     task: string,
@@ -1348,6 +1349,12 @@ export class RunManager {
         plan.approvedAt = new Date().toISOString();
         record.plan = { ...plan };
         await putRun(record);
+        // The approved plan is a transcript artifact: the run works under it, in view.
+        const entry = await new RunWriter(conversationId, runId).ui('plan', { steps: plan.steps });
+        this.emit(conversationId, {
+          type: 'message_end',
+          entry: { kind: 'plan', id: entry.id, at: entry.at, steps: plan.steps },
+        });
         return { plan };
       }
       note = answer.note;
@@ -1406,7 +1413,7 @@ export class RunManager {
         let plan: PlanRecord | undefined;
         if (settings.planGate) {
           const task = await this.#planTask(conversationId);
-          const gate = await this.#planGate(conversationId, record, model, task, controller.signal);
+          const gate = await this.#planGate(conversationId, runId, record, model, task, controller.signal);
           if ('stopped' in gate) {
             await this.#setStatus(record, 'stopped', 'plan');
             return;
