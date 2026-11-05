@@ -332,6 +332,25 @@ export class RunManager {
       const conversationId = run.conversationId;
       const branch = await activeBranch(conversationId);
       const plan = planRestore(run, branch);
+      // A plan awaiting approval survives the restart: the steps are persisted, so the card reopens, and approving
+      // relaunches the run with the plan bound.
+      if (run.plan?.status === 'awaiting' && run.plan.steps.length) {
+        void this.broker
+          .open<PlanAnswer>(conversationId, 'plan', { steps: run.plan.steps, resumed: true }, new AbortController().signal)
+          .then(answer => {
+            if (answer === 'withdrawn' || answer.kind !== 'approve') return;
+            const approved: PlanRecord = {
+              ...run.plan!,
+              steps: answer.steps.map((s, i) => ({ n: i + 1, text: s.text, mutates: s.mutates })),
+              status: 'approved',
+              approvedAt: new Date().toISOString(),
+            };
+            void putRun({ ...run, plan: approved, status: 'running' }).then(() =>
+              this.#launch(conversationId, { ...run, plan: approved }),
+            );
+          });
+        continue;
+      }
       const writer = new RunWriter(conversationId, run.runId);
       for (const r of plan.results) {
         const delivered = r.text.includes('delivery unknown') ? 'unknown' : false;
@@ -534,6 +553,24 @@ export class RunManager {
           filename: exportName(conversation),
           markdown: conversationMarkdown(conversation, await activeBranch(command.conversationId)),
         });
+        return;
+      }
+      case 'pins': {
+        // C3: toggle a report entry in the conversation's pins, then send the pinned payloads to every panel.
+        const conversation = await getConversation(command.conversationId);
+        if (!conversation) return;
+        const pins = new Set(conversation.pins ?? []);
+        if (pins.has(command.entryId)) pins.delete(command.entryId);
+        else pins.add(command.entryId);
+        await updateConversation(command.conversationId, { pins: [...pins] });
+        const branch = await activeBranch(command.conversationId);
+        const pinned = branch
+          .filter(
+            (e): e is EntryOf<'ui'> =>
+              e.type === 'ui' && e.kind === 'report' && (pins as Set<string>).has(e.id),
+          )
+          .map(e => ({ id: e.id, data: e.data }));
+        this.emit(command.conversationId, { type: 'pins_changed', pins: pinned });
         return;
       }
       case 'screenshot-tab':
@@ -1410,8 +1447,12 @@ export class RunManager {
         this.#modes.set(conversationId, conversation.mode);
         // M2: the plan gate. The plan is drafted, the user approves or reshapes it, and the approved plan binds the
         // run. Stop during the gate stops the run; the gate's failures end it with a notice.
-        let plan: PlanRecord | undefined;
-        if (settings.planGate) {
+        // A restored run with an approved plan binds it directly: the gate already did its work.
+        let plan: PlanRecord | undefined =
+          restore?.plan && (restore.plan.status === 'approved' || restore.plan.status === 'executing')
+            ? restore.plan
+            : undefined;
+        if (settings.planGate && !plan) {
           const task = await this.#planTask(conversationId);
           const gate = await this.#planGate(conversationId, runId, record, model, task, controller.signal);
           if ('stopped' in gate) {
@@ -1420,6 +1461,7 @@ export class RunManager {
           }
           plan = gate.plan;
         }
+        if (plan) record.plan = { ...plan };
         const session = await this.#openSession(conversationId);
         record.tabs = session.tabIds();
         const tools = toolsForRun({ vision: model.profile.vision });

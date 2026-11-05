@@ -17,6 +17,8 @@ export interface PanelState {
   /** The conversation's live model and effort; null when it has none and the panel makes one. */
   live: LivePair | null;
   entries: DisplayEntry[];
+  /** The conversation's pinned report payloads (C3), newest toggle last. */
+  pins: Array<{ id: string; data: unknown }>;
   streaming: { id: string; text: string } | null;
   status: RunStatus;
   reason?: string;
@@ -42,6 +44,7 @@ export const INITIAL: PanelState = {
   conversation: null,
   live: null,
   entries: [],
+  pins: [],
   streaming: null,
   status: 'idle',
   queue: [],

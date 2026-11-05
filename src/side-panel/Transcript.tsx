@@ -106,6 +106,8 @@ import { ArrowDownIcon, CheckIcon, CopyIcon, FileIcon, PencilIcon, RestartIcon }
 import { useGrantedPermissions } from '@src/ui/optional-permissions';
 
 export interface MessageActions {
+  /** Pin or unpin a report entry (C3). */
+  pin?: (entryId: string) => void;
   /** False while a run works: Edit, Restart and Retry wait for it. */
   idle: boolean;
   edit(entryId: string, text: string): void;
@@ -368,6 +370,14 @@ function ItemView({
     return (
       <div className="text-sm">
         <ReportView payload={item.data as import('@src/report-ui/schema').ReportPayload} />
+        {actions?.pin ? (
+          <button
+            type="button"
+            className="mt-1 rounded-md text-xs text-nb-muted underline transition-colors hover:text-nb-fg"
+            onClick={() => actions.pin?.(item.id)}>
+            {t('pins.pin')}
+          </button>
+        ) : null}
       </div>
     );
   if (item.kind === 'plan')

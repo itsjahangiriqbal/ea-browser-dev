@@ -57,6 +57,8 @@ export type PanelCommand =
   | { type: 'compact'; conversationId: string }
   | { type: 'stop' | 'resume' | 'continue'; conversationId: string }
   | { type: 'answer'; promptId: string; answer: unknown }
+  /** Pin or unpin a report entry (C3): answered with a `pins_changed` event to this panel. */
+  | { type: 'pins'; conversationId: string; entryId: string; op: 'toggle' }
   | { type: 'edit' | 'restart'; conversationId: string; entryId: string; text?: string }
   | { type: 'retry'; conversationId: string }
   | { type: 'set-mode'; conversationId: string; mode: PermissionMode }
@@ -206,6 +208,7 @@ export type PanelEventBody =
   | { type: 'live'; pair: LivePair }
   | { type: 'prompt_open'; prompt: OpenPrompt }
   | { type: 'prompt_closed'; id: string; outcome: string }
+  | { type: 'pins_changed'; pins: Array<{ id: string; data: unknown }> }
   | {
       type: 'snapshot';
       conversation: Conversation | null;

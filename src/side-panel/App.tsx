@@ -20,6 +20,7 @@ import { INITIAL, isActive, reduce } from './state';
 import { Transcript } from './Transcript';
 import { HistoryDrawer } from './History';
 import { Cards, containsCardNumber } from './Cards';
+import { ReportView } from '@src/report-ui/ReportView';
 import { NoticeCard } from './NoticeCard';
 import { WhatsNewCard, useWhatsNew } from './WhatsNewCard';
 import { RatingCard, ratingMovedOn, useRatingCard } from './RatingCard';
@@ -408,7 +409,17 @@ export function App() {
         </div>
       ) : null}
       {!empty ? (
-        <Transcript
+        <>
+          {state.pins.length ? (
+            <div className="flex flex-col gap-2 border-b border-nb-border px-3 pb-3" data-role="pinned">
+              <p className="text-xs font-semibold text-nb-muted">{t('pins.title')}</p>
+              {state.pins.map(pin => (
+                <ReportView key={pin.id} payload={pin.data as import('@src/report-ui/schema').ReportPayload} />
+              ))}
+            </div>
+          ) : null}
+          <Transcript
+          conversationId={state.conversationId ?? undefined}
           entries={state.entries}
           streaming={state.streaming}
           live={
@@ -420,6 +431,13 @@ export function App() {
             state.conversationId && client
               ? {
                   idle: !active,
+                  pin: entryId =>
+                    client.send({
+                      type: 'pins',
+                      conversationId: state.conversationId!,
+                      entryId,
+                      op: 'toggle',
+                    }),
                   edit: (entryId, text) =>
                     startRun({ type: 'edit', conversationId: state.conversationId!, entryId, text }),
                   restart: entryId => startRun({ type: 'restart', conversationId: state.conversationId!, entryId }),
@@ -428,6 +446,7 @@ export function App() {
               : undefined
           }
         />
+        </>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">

@@ -180,6 +180,8 @@ export interface Conversation {
   mode: PermissionMode;
   /** The tabs of its group at the last run. */
   tabs: number[];
+  /** Report entries the user pinned, in order (C3). */
+  pins?: string[];
   /** The last run's status, for History's badge. */
   status: RunStatus;
 }
