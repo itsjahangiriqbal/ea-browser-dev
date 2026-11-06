@@ -55,5 +55,6 @@ export function listenForPanels(manager: RunManager): void {
 /** The voice count goes to analytics only; every other command to the run manager. */
 async function handle(manager: RunManager, connection: PanelConnection, command: PanelCommand): Promise<void> {
   if (command.type === 'voice-used') return;
+  if (command.type === 'capture-page') console.log('[capture] command arrived at the worker');
   return manager.handle(connection, command);
 }

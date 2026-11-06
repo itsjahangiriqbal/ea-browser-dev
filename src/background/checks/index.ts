@@ -2,6 +2,7 @@ import './registry';
 import './evidence';
 import './plan';
 import './report';
+import './capture-page';
 import './frame-tree';
 import './fixtures-a';
 import './panel-screenshot';

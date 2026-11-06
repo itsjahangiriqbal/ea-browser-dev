@@ -77,6 +77,8 @@ export type PanelCommand =
   | { type: 'share-tab' | 'unshare-tab'; conversationId: string; tabId: number }
   /** "Screenshot of this tab": taken through the layer, answered with an `attached` event. */
   | { type: 'screenshot-tab'; tabId: number; conversationId: string | null }
+  /** "Capture this page": the full page, saved to Downloads when the permission allows, attached always. */
+  | { type: 'capture-page'; tabId: number; conversationId: string | null }
   /** Voice input was used, for the usage counts. */
   | { type: 'voice-used' };
 

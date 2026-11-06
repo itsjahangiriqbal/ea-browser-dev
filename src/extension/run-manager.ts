@@ -575,6 +575,8 @@ export class RunManager {
       }
       case 'screenshot-tab':
         return this.#screenshotTab(connection, command.tabId, command.conversationId);
+      case 'capture-page':
+        return this.#capturePage(connection, command.tabId, command.conversationId);
       case 'edit':
       case 'restart':
         return this.#rebranch(connection, command.conversationId, command.type, command.entryId, command.text);
@@ -1145,6 +1147,86 @@ export class RunManager {
     const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
     const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
     const ref = { id: newId(), name: `screenshot-${stamp}.png`, mimeType, size: bytes.length };
+    await putBlob({
+      ...ref,
+      conversationId: '',
+      data: new Blob([bytes], { type: mimeType }),
+      createdAt: new Date().toISOString(),
+    });
+    this.journal.direct(conversationId, connection.sink, {
+      type: 'attached',
+      ref,
+      preview: await thumbnail(data.base64, mimeType),
+    });
+  }
+
+  /** C7: the full page, captured through the layer's own full-page path, saved to Downloads when allowed. */
+  async #capturePage(connection: PanelConnection, tabId: number, conversationId: string | null): Promise<void> {
+    const say = (message: string) => this.journal.direct(conversationId, connection.sink, { type: 'error', message });
+    this.journal.direct(conversationId ?? null, connection.sink, { type: 'error', message: '[capture] handler ran' });
+    const owner = await this.scope.conversationOf(tabId);
+    if ((owner && this.#runs.has(owner)) || (conversationId && this.#runs.has(conversationId))) {
+      return say('The agent is working in this tab. Stop it first, or wait until it finishes.');
+    }
+    const controller = await controllerReady;
+    console.log('[capture] stage: controller ready');
+    await this.permissions.ready();
+    const session = createAgentSession(controller, {
+      urlPolicy: { allow: [], deny: [], blocked: this.permissions.blockedSites() },
+    });
+    let result;
+    try {
+      session.shareTab(tabId);
+      console.log('[capture] stage: calling screenshot fullPage');
+      result = await session.call('screenshot', { tabId, fullPage: true });
+      console.log('[capture] stage: capture returned', result.ok);
+    } catch (error) {
+      result = { ok: false, text: String((error as Error)?.message ?? error) };
+      console.log('[capture] capture threw', String((error as Error)?.message ?? error));
+    } finally {
+      await controller.closeSession(session);
+    }
+    const data = result.ok ? (result as { data?: { base64?: string; mimeType?: string } }).data : undefined;
+    if (!data?.base64) return say('This page cannot be captured: Chrome does not let extensions capture its own pages.');
+    const mimeType = data.mimeType ?? 'image/png';
+    const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
+    console.log('[capture] stage: bytes', bytes.length);
+    // A binary string, one character per byte, so the offscreen blob keeps every byte of the PNG.
+    const binary = Array.from(bytes, b => String.fromCharCode(b)).join('');
+    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+    const filename = `EA-Browser-capture-${stamp}.png`;
+    let downloadId: number | undefined;
+    let savedName = filename;
+    try {
+      console.log('[capture] stage: saving');
+      const saved = await saveText({ filename, content: binary, mimeType });
+      downloadId = saved.downloadId;
+      savedName = saved.name;
+      console.log('[capture] stage: saved', savedName);
+    } catch (error) {
+      console.log('[capture] save failed', String((error as Error)?.message ?? error));
+      say(`Capture save failed: ${String((error as Error)?.message ?? error)}`);
+    }
+    if (conversationId) {
+      if (downloadId !== undefined) {
+        const entry = await new RunWriter(conversationId, `capture-${newId()}`).ui('download', {
+          name: savedName,
+          downloadId,
+          bytes: bytes.length,
+        });
+        this.emit(conversationId, {
+          type: 'message_end',
+          entry: { kind: 'download', id: entry.id, at: entry.at, name: savedName, downloadId, bytes: bytes.length },
+        });
+      } else {
+        await this.#notice(
+          conversationId,
+          'The capture is attached below. Allow downloads in Settings → Permissions to save captures as files.',
+          'info',
+        );
+      }
+    }
+    const ref = { id: newId(), name: savedName, mimeType, size: bytes.length };
     await putBlob({
       ...ref,
       conversationId: '',

@@ -505,5 +505,6 @@
   "link.ask": "Ask about this page",
   "plan.approvedTitle": "Approved plan",
   "pins.title": "Pinned",
-  "pins.pin": "Pin to the top"
+  "pins.pin": "Pin to the top",
+  "panel.capture": "Capture this page"
 }

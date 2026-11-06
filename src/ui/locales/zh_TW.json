@@ -505,5 +505,6 @@
   "link.ask": "詢問這個頁面",
   "plan.approvedTitle": "已核准的計畫",
   "pins.title": "已釘選",
-  "pins.pin": "釘選到頂部"
+  "pins.pin": "釘選到頂部",
+  "panel.capture": "擷取此頁面"
 }

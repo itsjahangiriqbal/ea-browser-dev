@@ -505,5 +505,6 @@
   "link.ask": "询问这个页面",
   "plan.approvedTitle": "已批准的计划",
   "pins.title": "已固定",
-  "pins.pin": "固定到顶部"
+  "pins.pin": "固定到顶部",
+  "panel.capture": "截取此页面"
 }

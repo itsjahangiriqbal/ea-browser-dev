@@ -199,6 +199,13 @@ export const EdgeExtensionsIcon = (p: IconProps) => (
   </Svg>
 );
 
+/** A camera: full-page capture of the tab. */
+export const CameraIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" />
+  </Svg>
+);
+
 /** Chrome's pin in the Extensions menu: a pushpin. */
 export const PinIcon = (p: IconProps) => (
   <Svg {...p}>

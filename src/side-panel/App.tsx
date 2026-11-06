@@ -21,6 +21,7 @@ import { Transcript } from './Transcript';
 import { HistoryDrawer } from './History';
 import { Cards, containsCardNumber } from './Cards';
 import { ReportView } from '@src/report-ui/ReportView';
+import { CameraIcon } from '@src/ui/icons';
 import { NoticeCard } from './NoticeCard';
 import { WhatsNewCard, useWhatsNew } from './WhatsNewCard';
 import { RatingCard, ratingMovedOn, useRatingCard } from './RatingCard';
@@ -167,10 +168,14 @@ export function App() {
   useEffect(() => void setLanguage(settings.uiLanguage), [settings.uiLanguage]);
   useEffect(() => applyTheme(settings.theme), [settings.theme]);
 
+  // The tab this panel is bound to, resolved once at startup: the capture button targets it.
+  const [boundTabId, setBoundTabId] = useState<number | null>(null);
+
   useEffect(() => {
     let created: PanelClient | null = null;
     panelTabId()
       .then(tabId => {
+        setBoundTabId(tabId);
         installTestHook(tabId);
         created = new PanelClient(tabId);
         created.onEvent(event => {
@@ -385,6 +390,17 @@ export function App() {
         <IconButton label={t('panel.newChat')} onClick={() => newChat(confirmNewChat)}>
           <NewChatIcon />
         </IconButton>
+        {/* Capture the bound tab's full page: saved to Downloads when allowed, attached always. */}
+        {boundTabId ? (
+          <IconButton
+            label={t('panel.capture')}
+            disabled={active}
+            onClick={() =>
+              client?.send({ type: 'capture-page', tabId: boundTabId, conversationId: state.conversationId ?? null })
+            }>
+            <CameraIcon />
+          </IconButton>
+        ) : null}
         {/* Recent tasks opens once the conversation in this tab stops; other tabs' panels are free. */}
         <IconButton
           label={t('history.title')}
