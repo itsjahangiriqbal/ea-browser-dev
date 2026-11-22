@@ -97,7 +97,7 @@ export const DONE_TOOL: AgentTool = {
       report: {
         type: 'object',
         description:
-          'Optional structured result, validated before render. Shape: {"components": [...]} with one to six of: {"type": "fact-list", "facts": [{"label": "...", "value": "..."}]}, {"type": "table", "columns": ["..."], "rows": [["..."]]}, {"type": "summary", "text": "..."}. Use it when the result is a table or a list of facts.',
+          'Optional structured result, validated before render. Shape: {"components": [...]} with one to six of: {"type": "fact-list", "facts": [{"label": "...", "value": "..."}]}, {"type": "table", "columns": ["..."], "rows": [["..."]]}, {"type": "summary", "text": "..."}, {"type": "choices", "question": "...", "options": [{"label": "...", "send": "..."}]}. Use it when the result is a table, a list of facts, or a question with two to four next steps.',
       },
     },
     required: ['outcome', 'summary'],

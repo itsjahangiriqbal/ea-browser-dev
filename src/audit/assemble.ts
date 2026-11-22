@@ -89,9 +89,14 @@ export async function assembleAudit(conversationId: string): Promise<AuditReport
 
   if (run) {
     const tokens = run.usage.input + run.usage.output;
+    // The provider-reported cost exists only for some providers; never invent one for the rest.
+    const cost =
+      typeof run.usage.cost === 'number' && Number.isFinite(run.usage.cost)
+        ? ` The provider reported a cost of $${run.usage.cost.toFixed(4)}.`
+        : '';
     lines.push({
       at: run.updatedAt,
-      text: `The run ${run.status}${run.outcome ? ` (${run.outcome})` : ''}. About ${tokens.toLocaleString()} tokens of model use.`,
+      text: `The run ${run.status}${run.outcome ? ` (${run.outcome})` : ''}. About ${tokens.toLocaleString()} tokens of model use.${cost}`,
       kind: 'end',
     });
   }

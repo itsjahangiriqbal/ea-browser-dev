@@ -1,6 +1,8 @@
 // The report renderer: draws only what the gate validated, one component at a time, inside the 300px panel. No raw
 // HTML path exists; every cell and fact is a text node.
-import type { ReportComponent, ReportPayload } from './schema';
+import type { ReportComponent } from './schema';
+import { gateReport } from './schema';
+import { t } from '@src/ui/i18n';
 
 function Component({ c }: { c: ReportComponent }) {
   if (c.type === 'fact-list')
@@ -67,12 +69,19 @@ function Component({ c }: { c: ReportComponent }) {
   return <p className="whitespace-pre-wrap">{c.text}</p>;
 }
 
-/** A validated payload: one card per component. The caller renders the answer text beside or instead of it. */
-export function ReportView({ payload }: { payload: ReportPayload }) {
+/** Re-validate at the view: an invalid payload shows the fallback line instead of a broken card. */
+export function ReportView({ payload }: { payload: unknown }) {
+  const valid = gateReport(payload);
+  if (!valid)
+    return (
+      <p className="text-xs text-nb-muted" data-role="report-fallback">
+        {t('report.fallback')}
+      </p>
+    );
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-nb-border bg-nb-surface p-3" data-role="report">
-      {payload.title ? <p className="text-sm font-semibold">{payload.title}</p> : null}
-      {payload.components.map((c, i) => (
+      {valid.title ? <p className="text-sm font-semibold">{valid.title}</p> : null}
+      {valid.components.map((c, i) => (
         <Component key={i} c={c} />
       ))}
     </div>

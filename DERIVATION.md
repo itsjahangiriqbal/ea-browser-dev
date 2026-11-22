@@ -15,18 +15,21 @@ This document maps every subsystem of EA Browser to its origin. It exists so tha
 | Side panel | `src/side-panel/`, `entrypoints/sidepanel/` | Panel shell, transcript, cards, activity rows. Extended with new surfaces. |
 | Fixtures and tests | `fixtures/`, `src/**/__tests__/` | Local test pages, autorun harness, vitest suites. |
 
-## Original EA Browser work (planned and in progress)
+## Original EA Browser work (shipped)
 
 | Module | Path | Status | Purpose |
 | --- | --- | --- | --- |
-| Plan Mode | `src/plan/` | planned | Numbered, editable plan approved before execution; persisted run state; per-plan model picker; static price table. |
-| Evidence layer | `src/evidence/` | planned | Write-once fact provenance (quote, URL, capture time, page revision, tool call link) captured from read-family results. |
-| Audit view | `src/audit/` | planned | Plain-language per-run timeline assembled from intent records, receipts, confirmations, deviations, and usage. |
-| Report registry | `src/report-ui/` | planned | OpenUI Lang spec validated against a registered component set (FactList, Table, Steps, Summary) with a Markdown fallback. |
+| Plan Mode | `src/plan/` | shipped | Numbered, editable plan approved before execution; persisted run state; static price table. |
+| Evidence layer | `src/evidence/` | shipped | Write-once fact provenance (quote, URL, capture time, page revision, tool call link) captured from read-family results. |
+| Audit view | `src/audit/` | shipped | Plain-language per-run timeline assembled from intent records, receipts, confirmations, deviations, and usage. |
+| Report registry | `src/report-ui/` | shipped | JSON component payload validated against a registered set (FactList, Table, Choices, Summary) with a visible fallback. |
+| Memory and Skills | `src/store/memory.ts`, `src/ui/shortcuts.tsx` | shipped | Bounded local notes with word-overlap retrieval; ready-made and user-saved `/` steps. |
+| Watchers | `src/watchers/` | shipped | Manual and scheduled page checks with alerts and evidence records. |
+| Multi-tab sources | `src/store/sources.ts`, `src/ui/sources.tsx` | shipped | Chosen tabs labelled in the prompt and under the answer. |
 
-## Defined touch points (planned modifications to inherited files)
+## Defined touch points (modifications to inherited files)
 
-`src/agent/loop.ts`, `src/agent/records.ts`, `src/agent/tools.ts`, `src/agent/restore.ts`, `src/extension/run-manager.ts`, `src/extension/journal.ts`, `src/extension/prompt-broker.ts`, `src/store/db.ts`, `src/store/conversations.ts`, `src/store/types.ts`, `src/store/settings.ts`, `src/ui/protocol.ts`, `src/ui/locales/en.json`, `src/side-panel/Transcript.tsx`, `src/side-panel/Markdown.tsx`, `public/_locales/` (branding strings), `package.json` (one added dependency: `@openuidev/react-lang`).
+`src/agent/loop.ts`, `src/agent/records.ts`, `src/agent/tools.ts`, `src/agent/restore.ts`, `src/extension/run-manager.ts`, `src/extension/journal.ts`, `src/extension/prompt-broker.ts`, `src/store/db.ts`, `src/store/conversations.ts`, `src/store/types.ts`, `src/store/settings.ts`, `src/ui/protocol.ts`, `src/ui/locales/en.json`, `src/side-panel/Transcript.tsx`, `src/side-panel/Markdown.tsx`, `public/_locales/` (branding strings). No dependency was added: report rendering uses the project's own registry.
 
 ## Inherited internal identifiers (not user-visible)
 
@@ -36,7 +39,7 @@ Four strings inside the shipped bundle still read "nanobrowser", and they stay o
 2. The probe context name `nanobrowser-probe` in the untouched browser-control host layer.
 3. and 4. Two migration fingerprints in `src/extension/upgrade.ts` (the old version's seeded promotional prompts, including its X handle): they are matched byte-exact to recognize and skip the old version's seeded prompts when a user imports old data. Changing them would break that matching.
 
-No user interface, notification, page title, export, or agent prompt contains the old name; this is verifiable by searching the built output.
+No user interface, notification, page title, export, or agent prompt contains the old name; the tab-group titles, context-menu fallback and model-visible boundary label were rebranded. This is verifiable by searching the built output.
 
 ## References
 

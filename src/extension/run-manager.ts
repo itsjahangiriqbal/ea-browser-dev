@@ -1602,7 +1602,7 @@ export class RunManager {
           emit: event => this.emit(conversationId, event),
           turnCap: settings.turnCap,
           thumbnail,
-          evidence: loopEvidenceCapture(conversationId, runId),
+          evidence: settings.evidence ? loopEvidenceCapture(conversationId, runId) : undefined,
           agentTool: (call, signal) => this.#agentTool(conversationId, call, signal),
           restore: restore ? { debt: restore.debt as DebtEntry[], guards: restore.guards } : undefined,
           takeSteering: () => {

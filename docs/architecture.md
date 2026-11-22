@@ -50,7 +50,7 @@ The bottom floor is the **foundation** (nanobrowser 0.3.0, Apache-2.0). It was i
 
 2. **Evidence** (`src/evidence/`). Every time the agent reads text or takes a screenshot, a write-once record is stored: the quoted words (or the image reference), the page address, the page version, and the exact capture time. The model is told to cite these records. A cited claim shows a small chip you can expand; a claim with no resolvable record is labelled **"Not verified"**. Nothing is guessed to fill a gap.
 
-3. **Validated result cards** (`src/report-ui/`). A finished answer may carry a structured report: a fact list, a table, steps, choices, or a summary. Before anything is drawn, a schema check verifies the component name and every value, including a limit on rows, cells, and text length. If any check fails, the structured part is dropped and the plain answer — which is always present — remains. This is the same "registered component" idea published by OpenUI (MIT), but the component set, the check, and the wire format are EA Browser's own; no OpenUI runtime is used.
+3. **Validated result cards** (`src/report-ui/`). A finished answer may carry a structured report: a fact list, a table, choices, or a summary. Before anything is drawn, a schema check verifies the component name and every value, including a limit on rows, cells, and text length. If any check fails, the structured part is dropped and the plain answer — which is always present — remains. This is the same "registered component" idea published by OpenUI (MIT), but the component set, the check, and the wire format are EA Browser's own; no OpenUI runtime is used.
 
 4. **Cost and audit** (`src/plan/prices.ts`, `src/audit/`). Before approval the plan card shows an *approximate* token and price figure. It is a projection, not a bill: the token side is characters divided by four with a per-provider factor, and prices come from a small table the project maintains. Models without a price row show "Token estimate only" instead of an invented number. After the run, the audit assembles a plain timeline from records that were written as things happened: the task, the approval, each step, how writes were allowed, and the real token use.
 
@@ -85,7 +85,7 @@ Each differentiator can be turned off independently in Settings, without changin
 
 The project has three levels of checking:
 
-- **Unit tests** (Vitest, 832 passing at the last verified baseline) cover the modules in isolation, including the report gate and plan validation.
+- **Unit tests** (Vitest, 870 passing at the last verified baseline) cover the modules in isolation, including the report gate and plan validation.
 - **Browser checks** (the `autorun` harness) drive real Chrome against local fixture pages and verify plan approval, evidence, reports, screenshots, restart recovery, and more.
 - **Evaluation** compares the full product with the unmodified foundation on the same tasks, measuring source accuracy, plan adherence, task success, and cost per task.
 
