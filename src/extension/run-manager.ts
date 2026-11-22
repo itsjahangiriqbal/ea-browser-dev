@@ -32,7 +32,7 @@ import {
   titleFrom,
   updateConversation,
 } from '@src/store/conversations';
-import { DEFAULT_SETTINGS, getLive, removeLive, setLive, settingsStorage } from '@src/store/settings';
+import { DEFAULT_SETTINGS, getLive, isLocalProvider, removeLive, setLive, settingsStorage } from '@src/store/settings';
 import { markMemoriesUsed, memoryStorage, relevantMemories } from '@src/store/memory';
 import { sourcesStorage } from '@src/store/sources';
 import { NOTE_LABEL, RunWriter } from '@src/agent/records';
@@ -82,6 +82,10 @@ export interface PanelConnection {
   sink: Sink;
   unsubscribe?: () => void;
 }
+
+/** Shown when the local-only switch is on but the chosen model would send page text to a cloud provider. */
+const LOCAL_ONLY_BLOCKED =
+  'Local-only is on. Choose a model on this computer (Ollama or LM Studio) before running a task.';
 
 interface ActiveRun {
   runId: string;
@@ -1525,6 +1529,14 @@ export class RunManager {
       try {
         const model = await resolveModel(await starting);
         const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;
+        // A hard privacy guarantee: no plan call, no page read, no model request at all when local-only is on and the
+        // chosen provider is a cloud service. Checked before anything else in the run.
+        if (settings.localOnly && !isLocalProvider(model.ref.providerId)) {
+          await this.#notice(conversationId, LOCAL_ONLY_BLOCKED, 'warn');
+          record.outcome = 'failed';
+          await this.#setStatus(record, 'failed', LOCAL_ONLY_BLOCKED);
+          return;
+        }
         record.model = await runModel(model.ref);
         if (record.model) {
           // Written now, so a run the restart cuts still counts its model's outcome.

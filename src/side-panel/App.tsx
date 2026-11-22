@@ -388,6 +388,14 @@ export function App() {
         </a>
         {/* The title is for screen readers only; the header shows the mark and three buttons. */}
         <h1 className="sr-only">{conversation?.title || t('panel.newChat')}</h1>
+        {settings.localOnly ? (
+          <span
+            data-role="local-only"
+            title={t('privacy.localOnlyHint')}
+            className="rounded-full border border-nb-border bg-nb-surface px-1.5 py-px text-[10px] text-nb-muted">
+            {t('privacy.localOnlyBadge')}
+          </span>
+        ) : null}
         <span className="flex-1" />
         <IconButton label={t('panel.newChat')} onClick={() => newChat(confirmNewChat)}>
           <NewChatIcon />

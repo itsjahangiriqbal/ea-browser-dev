@@ -47,6 +47,8 @@ export interface Settings {
   auditView: boolean;
   /** Let saved memory notes reach the agent's prompt. */
   remember: boolean;
+  /** Refuse to run on a cloud model: page text must stay on this computer. */
+  localOnly: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -71,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reportRegistry: true,
   auditView: true,
   remember: true,
+  localOnly: false,
 };
 
 /** Stored settings over the defaults, so a field added later has its default. */
@@ -134,6 +137,11 @@ export const providersStorage = createStorage<ProviderConfig[]>('nb.providers', 
 export const keysStorage = createStorage<Record<string, string>>('nb.keys', {}, { liveUpdate: true });
 
 export const LOCAL_KINDS: ReadonlySet<ProviderKind> = new Set(['ollama', 'lmstudio']);
+
+/** A provider whose requests never leave the user's machine. Accepts a stored string id. */
+export function isLocalProvider(providerId: string): boolean {
+  return LOCAL_KINDS.has(providerId as ProviderKind);
+}
 
 /**
  * A provider with a new base URL. What was learnt about its models describes the old server, so the detected window,
