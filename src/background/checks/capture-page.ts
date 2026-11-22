@@ -2,7 +2,7 @@
 // full-page screenshot path, then the Downloads save. The button itself is standard panel wiring.
 import { createAgentSession } from '@src/extension/agent-session';
 import { layer } from '../layer';
-import { newId, putBlob } from '@src/store/conversations';
+import { newId } from '@src/store/conversations';
 import { FIXTURE_ORIGIN } from '../fixtures-config';
 import { defineCheck } from './registry';
 import { saveText } from '../../extension/downloads';
@@ -10,7 +10,7 @@ import { waitForLoad } from './helpers';
 import { RunWriter } from '@src/agent/records';
 
 async function captureFullPage(tabId: number) {
-  const { controller, session } = await layer();
+  const { controller } = await layer();
   const agentSession = createAgentSession(controller, { urlPolicy: { allow: [], deny: [], blocked: [] } });
   agentSession.shareTab(tabId);
   try {
@@ -28,7 +28,9 @@ defineCheck({
   async run() {
     const page = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     await waitForLoad(page.id!);
-    const conversation = await (await import('@src/store/conversations')).createConversation({
+    const conversation = await (
+      await import('@src/store/conversations')
+    ).createConversation({
       mode: 'ask',
       tabs: [page.id!],
     });
@@ -41,7 +43,8 @@ defineCheck({
       const bytes = data?.base64 ? Uint8Array.from(atob(data.base64), c => c.charCodeAt(0)) : new Uint8Array();
       report.pngBytes = bytes.length > 1000;
       // A PNG starts with the 8-byte signature 89 50 4E 47.
-      report.pngHeader = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+      report.pngHeader =
+        bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
 
       // The save: the same helper the handler calls, with the binary string the offscreen blob expects.
       const binary = Array.from(bytes, b => String.fromCharCode(b)).join('');
@@ -55,7 +58,11 @@ defineCheck({
 
       // The transcript entry, written the way the handler writes it.
       const writer = new RunWriter(conversation.id, `capture-${newId()}`);
-      const entry = await writer.ui('download', { name: saved.name, downloadId: saved.downloadId, bytes: bytes.length });
+      const entry = await writer.ui('download', {
+        name: saved.name,
+        downloadId: saved.downloadId,
+        bytes: bytes.length,
+      });
       report.entryWritten = !!entry.id;
     } finally {
       await chrome.tabs.remove(page.id!).catch(() => undefined);

@@ -19,12 +19,24 @@ describe('priceOf', () => {
 
 describe('estimateLabel', () => {
   it('shows the token side and the approximate price for a known model', () => {
-    const label = estimateLabel({ taskChars: 400, planChars: 200, factor: 1.3, provider: 'anthropic', model: 'claude-sonnet-4-5' });
+    const label = estimateLabel({
+      taskChars: 400,
+      planChars: 200,
+      factor: 1.3,
+      provider: 'anthropic',
+      model: 'claude-sonnet-4-5',
+    });
     expect(label).toMatch(/^≈ [\d,]+ tokens · ≈ \$\d+\.\d+ \(approximate\)$/);
   });
 
   it('says token-only for a model with no price row', () => {
-    const label = estimateLabel({ taskChars: 400, planChars: 200, factor: 1, provider: 'openai-compatible', model: 'mystery-v9' });
+    const label = estimateLabel({
+      taskChars: 400,
+      planChars: 200,
+      factor: 1,
+      provider: 'openai-compatible',
+      model: 'mystery-v9',
+    });
     expect(label).toContain('Token estimate only. No price data for this model yet.');
   });
 

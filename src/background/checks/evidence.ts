@@ -54,7 +54,11 @@ defineCheck({
       // Task 1 to 5: a snapshot read is recorded, the model is told, and the record holds the page's ground truth.
       await scriptReplies([{ toolCalls: [{ name: 'snapshot', input: { tabId: page.id } }] }]);
       await panel(page.id!, 'type-send', { text: 'Read this page' });
-      const conversationId = await until(() => conversationOf(page.id!), id => !!id, 'conversation');
+      const conversationId = await until(
+        () => conversationOf(page.id!),
+        id => !!id,
+        'conversation',
+      );
       const runId = await until(
         async () => (await getRun(conversationId))?.runId ?? '',
         id => !!id,

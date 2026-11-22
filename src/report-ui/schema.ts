@@ -18,7 +18,10 @@ export const TableSchema = z
     type: z.literal('table'),
     title: z.string().max(120).optional(),
     columns: z.array(z.string().min(1).max(60)).min(2).max(8),
-    rows: z.array(z.array(z.string().max(200)).max(8)).min(1).max(50),
+    rows: z
+      .array(z.array(z.string().max(200)).max(8))
+      .min(1)
+      .max(50),
   })
   .refine(t => t.rows.every(r => r.length === t.columns.length), {
     message: 'every row must have one cell per column',

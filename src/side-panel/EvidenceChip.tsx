@@ -45,7 +45,9 @@ export function EvidenceChip({ evidence }: { evidence?: EvidenceSummary }) {
       {open ? (
         <span className="flex flex-col gap-0.5 rounded-lg border border-nb-border bg-nb-surface px-2 py-1 text-[11px] text-nb-muted">
           <span>{t('evidence.captured', { time: new Date(evidence.capturedAt).toLocaleString() })}</span>
-          {evidence.excerpt ? <span className="max-h-24 overflow-auto whitespace-pre-wrap">{evidence.excerpt}</span> : null}
+          {evidence.excerpt ? (
+            <span className="max-h-24 overflow-auto whitespace-pre-wrap">{evidence.excerpt}</span>
+          ) : null}
           {evidence.url ? (
             <a
               className="break-all text-nb-link underline"

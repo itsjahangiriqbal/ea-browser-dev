@@ -100,10 +100,8 @@ export function answerRating(answer: RatingAnswer, choice: 'rate' | 'later', now
   return { later, done: later >= MAX_LATER, notBefore: addDays(localDay(now), LATER_DAYS), at: now.getTime() };
 }
 
-const CHROME_STORE =
-  'https://github.com/itsjahangiriqbal/EA-Browser';
-const EDGE_STORE =
-  'https://github.com/itsjahangiriqbal/EA-Browser';
+const CHROME_STORE = 'https://github.com/itsjahangiriqbal/EA-Browser';
+const EDGE_STORE = 'https://github.com/itsjahangiriqbal/EA-Browser';
 
 /** The store page to rate on: Edge's add-ons store in Edge, the Chrome Web Store anywhere else. */
 export function ratingUrl(userAgent: string): string {

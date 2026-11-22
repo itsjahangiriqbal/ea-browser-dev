@@ -24,9 +24,12 @@ beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response('<html><body><h1>Notices</h1><p>The library closes at eight.</p></body></html>', {
-      status: 200,
-    })),
+    vi.fn(
+      async () =>
+        new Response('<html><body><h1>Notices</h1><p>The library closes at eight.</p></body></html>', {
+          status: 200,
+        }),
+    ),
   );
 });
 afterEach(async () => {
@@ -73,11 +76,12 @@ describe('checkWatch', () => {
     const first = await checkWatch(rule(), NOW);
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          '<html><body><h1>Notices</h1><p>The library closes at ten now.</p><p>Exam schedule posted.</p></body></html>',
-          { status: 200 },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            '<html><body><h1>Notices</h1><p>The library closes at ten now.</p><p>Exam schedule posted.</p></body></html>',
+            { status: 200 },
+          ),
       ),
     );
     const second = await checkWatch(first.rule, new Date(NOW.getTime() + 3_600_000));
@@ -100,7 +104,10 @@ describe('checkWatch', () => {
   });
 
   it('reports a failed fetch instead of throwing', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 500 })),
+    );
     const result = await checkWatch(rule(), NOW);
     expect(result.error).toContain('500');
     expect(result.rule.lastHash).toBeUndefined();

@@ -103,11 +103,7 @@ export function WatchersSection() {
         const latest = rule.changes[0];
         return (
           <SettingsCard key={rule.id} title={rule.name} className="flex flex-col gap-2">
-            <a
-              className="break-all text-sm text-nb-link underline"
-              href={rule.url}
-              target="_blank"
-              rel="noreferrer">
+            <a className="break-all text-sm text-nb-link underline" href={rule.url} target="_blank" rel="noreferrer">
               {rule.url}
             </a>
             <p className="text-xs text-nb-muted">
