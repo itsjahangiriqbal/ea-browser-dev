@@ -35,7 +35,7 @@ import type { SavedShortcut } from '@src/store/shortcuts';
 import { useSkills } from '@src/ui/shortcuts';
 import { SourcePicker, useSources } from '@src/ui/sources';
 import { AutoNotice } from '@src/ui/auto-notice';
-import { CameraIcon, HistoryIcon, LogoMark, NewChatIcon, SettingsIcon } from '@src/ui/icons';
+import { CameraIcon, HistoryIcon, LogoMark, NewChatIcon, SettingsIcon, StopIcon } from '@src/ui/icons';
 import { websiteUrl } from '@src/ui/links';
 
 const NO_PROVIDERS: ProviderConfig[] = [];
@@ -99,6 +99,8 @@ export function App() {
   /** Tabs picked with @ before the conversation exists; shared with the first message. */
   const [pendingTabs, setPendingTabs] = useState<Array<{ tabId: number; title: string }>>([]);
   const [confirmNewChat, setConfirmNewChat] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
   /** Text to put back into the composer: queued messages returned on Stop, or one taken back to edit. */
   const [draft, setDraft] = useState('');
   /** Files attached to the next message, already in the blob store. */
@@ -281,6 +283,32 @@ export function App() {
     return () => document.removeEventListener('keydown', onKey);
   }, [state.status, state.conversationId, client]);
 
+  // Ctrl/Cmd+K opens a small, instant command list. No model call, so it works offline.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(open => !open);
+        setPaletteQuery('');
+      } else if (event.key === 'Escape' && paletteOpen) setPaletteOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [paletteOpen]);
+
+  const paletteCommands = [
+    { label: t('panel.newChat'), run: () => newChat() },
+    {
+      label: t('palette.export'),
+      run: () => state.conversationId && client?.send({ type: 'export', conversationId: state.conversationId }),
+    },
+    { label: t('palette.summarize'), run: () => sendMessage(t('panel.starter.summarizeText')) },
+    { label: t('palette.deadlines'), run: () => sendMessage(t('panel.starter.deadlinesText')) },
+    { label: t('panel.settings'), run: () => void chrome.runtime.openOptionsPage() },
+    { label: t('panel.stopAll'), run: () => client?.send({ type: 'stop-all' }) },
+  ];
+  const shownCommands = paletteCommands.filter(c => c.label.toLowerCase().includes(paletteQuery.toLowerCase()));
+
   const newChat = (confirmed = false) => {
     if (isActive(state.status) && !confirmed) {
       setConfirmNewChat(true);
@@ -401,6 +429,15 @@ export function App() {
         <IconButton label={t('panel.newChat')} onClick={() => newChat(confirmNewChat)}>
           <NewChatIcon />
         </IconButton>
+        {active ? (
+          <IconButton
+            label={t('panel.stopAll')}
+            onClick={() => {
+              if (window.confirm(t('panel.stopAllConfirm'))) client?.send({ type: 'stop-all' });
+            }}>
+            <StopIcon />
+          </IconButton>
+        ) : null}
         {/* Capture the bound tab's full page: saved to Downloads when allowed, attached always. */}
         {boundTabId ? (
           <IconButton
@@ -424,6 +461,47 @@ export function App() {
           <SettingsIcon />
         </IconButton>
       </header>
+      {paletteOpen ? (
+        <div className="absolute inset-0 z-20 p-3 pt-16">
+          <button
+            type="button"
+            aria-label={t('palette.close')}
+            className="absolute inset-0 bg-black/30"
+            onClick={() => setPaletteOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-label={t('palette.title')}
+            className="relative mx-auto w-full max-w-sm rounded-xl border border-nb-border bg-nb-bg p-2 shadow-pop">
+            <input
+              type="search"
+              aria-label={t('palette.placeholder')}
+              placeholder={t('palette.placeholder')}
+              value={paletteQuery}
+              onChange={e => setPaletteQuery(e.target.value)}
+              className="w-full rounded-lg border border-nb-border bg-nb-surface px-2.5 py-2 text-sm focus:border-nb-accent focus:outline-none"
+            />
+            <ul className="mt-1 flex max-h-64 flex-col overflow-y-auto">
+              {shownCommands.map(command => (
+                <li key={command.label}>
+                  <button
+                    type="button"
+                    className="w-full rounded-lg px-2.5 py-2 text-left text-sm hover:bg-nb-surface"
+                    onClick={() => {
+                      setPaletteOpen(false);
+                      command.run();
+                    }}>
+                    {command.label}
+                  </button>
+                </li>
+              ))}
+              {shownCommands.length === 0 ? (
+                <li className="px-2.5 py-2 text-xs text-nb-muted">{t('palette.none')}</li>
+              ) : null}
+            </ul>
+          </div>
+        </div>
+      ) : null}
       {confirmNewChat ? (
         <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
           <span className="flex-1">{t('panel.newChatRunning')}</span>

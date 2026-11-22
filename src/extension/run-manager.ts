@@ -544,6 +544,9 @@ export class RunManager {
       case 'stop':
         this.#stop(command.conversationId);
         return;
+      case 'stop-all':
+        for (const id of [...this.#runs.keys()]) this.#stop(id);
+        return;
       case 'queue': {
         const queue = this.#queues.get(command.conversationId) ?? [];
         queue.push({ id: command.id, text: command.text, attachments: [], at: new Date().toISOString() });
