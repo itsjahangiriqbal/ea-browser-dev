@@ -487,6 +487,7 @@ export function App() {
             ) : (
               <p className="text-sm text-nb-muted">{t('panel.loading')}</p>
             )}
+            {state.loaded && models.length ? <p className="text-xs text-nb-muted">{t('panel.tryStarters')}</p> : null}
           </div>
           {/* With no model, the no-model card above the composer takes the quick start's place. */}
           {/* The quick start stays hidden while the What's new card shows. */}

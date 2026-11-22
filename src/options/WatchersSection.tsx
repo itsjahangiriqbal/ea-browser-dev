@@ -39,6 +39,7 @@ export function WatchersSection() {
   const [cadence, setCadence] = useState<WatchCadence>('daily');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [checkedId, setCheckedId] = useState('');
 
   const add = async () => {
     const normalized = normalizeUrl(url);
@@ -80,9 +81,11 @@ export function WatchersSection() {
 
   const checkNow = async (rule: WatchRule) => {
     setBusyId(rule.id);
+    setCheckedId('');
     setError('');
     const result = await checkWatch(rule);
     if (result.error) setError(t('watchers.checkFailed', { message: result.error }));
+    else setCheckedId(rule.id);
     setBusyId('');
   };
 
@@ -156,8 +159,11 @@ export function WatchersSection() {
                 className={buttonClass}
                 disabled={busyId === rule.id}
                 onClick={() => void checkNow(rule)}>
-                {t('watchers.checkNow')}
+                {busyId === rule.id ? t('watchers.checking') : t('watchers.checkNow')}
               </button>
+              {checkedId === rule.id ? (
+                <span className="self-center text-xs text-nb-muted">{t('watchers.checked')}</span>
+              ) : null}
               <button type="button" className={buttonClass} onClick={() => void remove(rule.id)}>
                 {t('watchers.remove')}
               </button>

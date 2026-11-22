@@ -343,6 +343,29 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
+/** A labelled one-click copy, with the same short "Copied" feedback as the icon button. */
+function CopyTextButton({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      className="ml-2 text-xs text-nb-muted underline transition-colors hover:text-nb-fg"
+      onClick={() =>
+        void navigator.clipboard
+          ?.writeText(value)
+          .then(() => setCopied(true))
+          .catch(() => undefined)
+      }>
+      {copied ? t('msg.copied') : label}
+    </button>
+  );
+}
+
 function ItemView({
   item,
   now,
@@ -673,6 +696,12 @@ function RunView({
       {showEvidence && usedSources.length ? (
         <div className="flex flex-wrap items-center gap-1" data-role="sources">
           <span className="text-xs text-nb-muted">{t('sources.used')}</span>
+          <CopyTextButton
+            label={t('sources.copyAll')}
+            value={usedSources
+              .map(source => `[Source ${sources.indexOf(source) + 1}: ${source.title}] ${source.url}`)
+              .join('\n')}
+          />
           {usedSources.map(source => (
             <a
               key={source.id}
@@ -689,6 +718,15 @@ function RunView({
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">
           {answer ? <CopyButton text={answer} /> : null}
+          {answer ? (
+            <CopyTextButton
+              label={t('panel.copyMarkdown')}
+              value={[
+                answer,
+                ...usedSources.map(source => `[Source ${sources.indexOf(source) + 1}: ${source.title}] ${source.url}`),
+              ].join('\n\n')}
+            />
+          ) : null}
           {answer && showMemory ? (
             <button
               type="button"

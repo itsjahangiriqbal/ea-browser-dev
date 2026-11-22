@@ -110,7 +110,7 @@ export function GeneralSection() {
             value={settings.turnCap}
             onChange={e => {
               const n = Math.round(Number(e.target.value));
-              if (Number.isFinite(n) && n >= 1) void settingsStorage.set(s => ({ ...s, turnCap: Math.min(500, n) }));
+              if (Number.isFinite(n) && n >= 5) void settingsStorage.set(s => ({ ...s, turnCap: Math.min(500, n) }));
             }}
           />
         </SettingsRow>
