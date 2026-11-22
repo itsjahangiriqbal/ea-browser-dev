@@ -10,6 +10,8 @@ export interface PromptOptions {
   customInstructions?: string;
   /** Short notes saved from earlier work, already reduced to the ones matching this task. */
   memories?: string[];
+  /** Tabs the user picked as sources for this task, already formatted with numbers and URLs. */
+  sources?: string[];
 }
 
 /** The contract for untrusted content. */
@@ -109,6 +111,17 @@ export function agentSystemPrompt(options: PromptOptions = {}): string {
         '<memory>',
         ...options.memories.filter(Boolean).map(note => `- ${note.slice(0, 400)}`),
         '</memory>',
+      ].join('\n'),
+    );
+  }
+  if (options.sources?.length) {
+    sections.push(
+      [
+        '## Chosen sources',
+        'The user picked these tabs as the sources for this task. Work in them first. When you report a fact, cite its evidence id and say which source number it came from.',
+        '<sources>',
+        ...options.sources.filter(Boolean),
+        '</sources>',
       ].join('\n'),
     );
   }

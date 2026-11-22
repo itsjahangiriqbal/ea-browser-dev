@@ -34,6 +34,7 @@ import {
 } from '@src/store/conversations';
 import { DEFAULT_SETTINGS, getLive, removeLive, setLive, settingsStorage } from '@src/store/settings';
 import { markMemoriesUsed, memoryStorage, relevantMemories } from '@src/store/memory';
+import { sourcesStorage } from '@src/store/sources';
 import { NOTE_LABEL, RunWriter } from '@src/agent/records';
 import { planRestore, RESTART_NOTE, takenOver } from '@src/agent/restore';
 import { runCompaction } from '@src/agent/compaction';
@@ -1552,6 +1553,7 @@ export class RunManager {
         const memoryTask = await this.#planTask(conversationId);
         const memories = settings.remember ? await relevantMemories(memoryTask, await memoryStorage.get()) : [];
         if (memories.length) void markMemoriesUsed(memories.map(m => m.id));
+        const chosenSources = (await sourcesStorage.get())[conversationId] ?? [];
         const session = await this.#openSession(conversationId);
         record.tabs = session.tabIds();
         const tools = toolsForRun({ vision: model.profile.vision });
@@ -1566,6 +1568,7 @@ export class RunManager {
               tools: tools.map(t => t.name),
               customInstructions: settings.customInstructions,
               memories: memories.map(m => m.text),
+              sources: chosenSources.map((tab, i) => `[Source ${i + 1}: ${tab.title}] ${tab.url}`),
             }) + (plan ? `\n\n${bindingIntent(plan.steps)}` : ''),
           tools,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,

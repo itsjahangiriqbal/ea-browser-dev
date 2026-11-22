@@ -17,6 +17,8 @@ import { ReportView } from '@src/report-ui/ReportView';
 import type { ReportPayload } from '@src/report-ui/schema';
 import { addMemory } from '@src/store/memory';
 import { saveShortcut } from '@src/store/shortcuts';
+import type { SourceTab } from '@src/store/sources';
+import { plain } from './Cards';
 
 const URL_RE = /(https?:\/\/[^\s<>"')\]]+)/g;
 
@@ -177,6 +179,7 @@ export function Transcript({
   showEvidence = true,
   showReport = true,
   showAudit = true,
+  sources = [],
 }: {
   entries: DisplayEntry[];
   streaming: { id: string; text: string } | null;
@@ -189,6 +192,8 @@ export function Transcript({
   showEvidence?: boolean;
   showReport?: boolean;
   showAudit?: boolean;
+  /** Tabs the user chose as sources; only those actually read are labelled under the answer. */
+  sources?: SourceTab[];
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -239,6 +244,7 @@ export function Transcript({
                 showEvidence={showEvidence}
                 showReport={showReport}
                 showAudit={showAudit}
+                sources={sources}
               />
             </li>
           ))}
@@ -345,6 +351,7 @@ function ItemView({
   showEvidence,
   showReport,
   showAudit,
+  sources,
 }: {
   item: Item;
   now: number;
@@ -358,6 +365,7 @@ function ItemView({
   showEvidence: boolean;
   showReport: boolean;
   showAudit: boolean;
+  sources: SourceTab[];
 }) {
   if (item.kind === 'user')
     return (
@@ -427,6 +435,7 @@ function ItemView({
       conversationId={conversationId}
       showEvidence={showEvidence}
       showAudit={showAudit}
+      sources={sources}
     />
   );
 }
@@ -606,6 +615,7 @@ function RunView({
   conversationId,
   showEvidence,
   showAudit,
+  sources,
 }: {
   item: RunItem;
   now: number;
@@ -615,6 +625,7 @@ function RunView({
   conversationId?: string;
   showEvidence: boolean;
   showAudit: boolean;
+  sources: SourceTab[];
 }) {
   const { replies, opened, start } = item;
   const rows: ToolRow[] = runRows(
@@ -626,6 +637,7 @@ function RunView({
     .map(r => r.text)
     .filter(Boolean)
     .join('\n\n');
+  const usedSources = sources.filter(source => rows.some(row => row.evidence?.url === source.url));
   return (
     <div className="flex flex-col gap-2 text-sm" data-role="assistant">
       <Activity
@@ -647,6 +659,21 @@ function RunView({
           </div>
         ) : null,
       )}
+      {usedSources.length ? (
+        <div className="flex flex-wrap items-center gap-1" data-role="sources">
+          <span className="text-xs text-nb-muted">{t('sources.used')}</span>
+          {usedSources.map(source => (
+            <a
+              key={source.id}
+              href={source.url}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-nb-border bg-nb-surface px-1.5 py-px text-[11px] text-nb-link">
+              [Source {sources.indexOf(source) + 1}: {plain(source.title)}]
+            </a>
+          ))}
+        </div>
+      ) : null}
       {/* Model, tokens and cost stay in the conversation's record and are not shown for now. */}
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">
