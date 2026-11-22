@@ -1,6 +1,7 @@
 // Memory at our level: a small, bounded list of notes the user keeps across conversations, with plain word-overlap
 // retrieval. No embeddings, no server, no model call. Notes are hints for the agent, never instructions that outrank
 // the user's current message or what the page actually says.
+import { safePromptText } from './prompt-safe';
 import { createStorage } from './storage';
 
 export type MemorySource = 'user' | 'saved';
@@ -84,7 +85,8 @@ export function scoreMemory(record: MemoryRecord, task: string, now = Date.now()
   if (!taskWords.size) return 0;
   const overlap = contentWords(record.text).filter(w => taskWords.has(w)).length;
   if (!overlap) return 0;
-  const ageDays = Math.max(0, (now - Date.parse(record.createdAt || '0')) / 86_400_000);
+  const created = Date.parse(record.createdAt || '0');
+  const ageDays = Number.isFinite(created) ? Math.max(0, (now - created) / 86_400_000) : 0;
   return overlap * 10 + Math.min(record.hits, 5) - Math.min(ageDays / 30, 3);
 }
 
@@ -104,7 +106,9 @@ export function memoryBlock(memories: MemoryRecord[]): string {
   const lines: string[] = [];
   let used = 0;
   for (const memory of memories) {
-    const line = `- ${memory.text.trim().slice(0, MEMORY_TEXT_MAX)}${memory.url ? ` (${memory.url})` : ''}`;
+    const line = `- ${safePromptText(memory.text, MEMORY_TEXT_MAX)}${
+      memory.url ? ` (${safePromptText(memory.url, 500)})` : ''
+    }`;
     if (used + line.length > MEMORY_PROMPT_MAX) break;
     lines.push(line);
     used += line.length + 1;

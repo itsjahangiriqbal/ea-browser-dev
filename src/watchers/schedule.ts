@@ -30,7 +30,16 @@ export async function unscheduleWatch(ruleId: string): Promise<void> {
   await chrome.alarms.clear(alarmName(ruleId));
 }
 
-/** After a worker restart or a settings change, make Chrome's alarms match the stored rules. */
+/** Remove every watcher alarm, including ones whose rule was deleted while the worker was asleep. */
+export async function clearAllWatchAlarms(): Promise<void> {
+  if (!globalThis.chrome?.alarms) return;
+  for (const alarm of await chrome.alarms.getAll()) {
+    if (alarm.name.startsWith(WATCH_ALARM_PREFIX)) await chrome.alarms.clear(alarm.name);
+  }
+}
+
+/** After a worker restart or a settings change, make Chrome's alarms match the stored rules exactly. */
 export async function rescheduleAll(): Promise<void> {
+  await clearAllWatchAlarms();
   for (const rule of await watchersStorage.get()) await scheduleWatch(rule);
 }
