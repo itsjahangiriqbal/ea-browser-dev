@@ -351,7 +351,25 @@ export class RunManager {
             new AbortController().signal,
           )
           .then(answer => {
-            if (answer === 'withdrawn' || answer.kind !== 'approve') return;
+            if (answer === 'withdrawn') return;
+            if (answer.kind === 'reject') {
+              // The note becomes the next task message, so the fresh run re-drafts taking it into account.
+              void (async () => {
+                const note = answer.note.trim() || 'Please write a different plan.';
+                await appendEntry(conversationId, {
+                  type: 'message',
+                  message: { role: 'user', parts: [{ type: 'text', text: `Change the plan: ${note}` }] },
+                });
+                const rejected = {
+                  ...run,
+                  status: 'failed' as const,
+                  plan: { ...run.plan!, status: 'failed' as const },
+                };
+                await putRun(rejected);
+                await this.#start(conversationId);
+              })();
+              return;
+            }
             const approved: PlanRecord = {
               ...run.plan!,
               steps: answer.steps.map((s, i) => ({ n: i + 1, text: s.text, mutates: s.mutates })),
@@ -1444,13 +1462,19 @@ export class RunManager {
       await putRun(record);
       let steps: PlanStep[] | undefined;
       try {
-        steps = await draftPlan({
+        const draft = await draftPlan({
           chat: model.chat,
           task: note
             ? `${task}\n\n(The user rejected the last plan with this note: ${note}. Write a new plan that takes it into account.)`
             : task,
           signal,
         });
+        steps = draft.steps;
+        if (draft.usage) {
+          // The approval step is real model use; leave it out and the audit understates the cost of every task.
+          record.usage = addUsage(record.usage, draft.usage);
+          await putRun(record);
+        }
       } catch (error) {
         if (signal.aborted) {
           plan.status = 'stopped';
