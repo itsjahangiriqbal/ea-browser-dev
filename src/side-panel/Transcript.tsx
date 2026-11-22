@@ -17,6 +17,7 @@ import { ReportView } from '@src/report-ui/ReportView';
 import type { ReportPayload } from '@src/report-ui/schema';
 import { addMemory } from '@src/store/memory';
 import { saveShortcut } from '@src/store/shortcuts';
+import type { EvidenceSummary } from '@src/evidence/schema';
 import type { SourceTab } from '@src/store/sources';
 import { canonicalUrl } from '@src/store/sources';
 import { plain } from './Cards';
@@ -214,6 +215,12 @@ export function Transcript({
   });
 
   const now = useMinute();
+  // A report may cite evidence ids; map them to the summaries already carried by the run's tool rows.
+  const evidenceById: Record<string, EvidenceSummary> = {};
+  for (const entry of entries) {
+    if (entry.kind !== 'assistant') continue;
+    for (const row of runRows(entry.tools)) if (row.evidence) evidenceById[row.evidence.id] = row.evidence;
+  }
   const { items, floor } = group(entries);
   const lastItem = items.at(-1);
   const pending = streaming && !entries.some(e => e.id === streaming.id) ? streaming : null;
@@ -249,6 +256,7 @@ export function Transcript({
                 showAudit={showAudit}
                 showMemory={showMemory}
                 sources={sources}
+                evidence={evidenceById}
               />
             </li>
           ))}
@@ -380,6 +388,7 @@ function ItemView({
   showAudit,
   showMemory,
   sources,
+  evidence,
 }: {
   item: Item;
   now: number;
@@ -395,6 +404,7 @@ function ItemView({
   showAudit: boolean;
   showMemory: boolean;
   sources: SourceTab[];
+  evidence: Record<string, EvidenceSummary>;
 }) {
   if (item.kind === 'user')
     return (
@@ -430,7 +440,7 @@ function ItemView({
   if (item.kind === 'report')
     return (
       <div className="text-sm">
-        {showReport ? <ReportView payload={item.data as ReportPayload} /> : null}
+        {showReport ? <ReportView payload={item.data as ReportPayload} evidence={evidence} /> : null}
         {actions?.pin ? (
           <button
             type="button"

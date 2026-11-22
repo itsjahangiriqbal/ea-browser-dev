@@ -54,6 +54,29 @@ describe('report gate', () => {
     ).toBeUndefined();
   });
 
+  it('accepts a steps component and evidence ids', () => {
+    const payload = {
+      evidenceIds: ['ev-abcdef12'],
+      components: [
+        {
+          type: 'steps',
+          items: [
+            { label: 'Read the page', status: 'done' },
+            { label: 'Pay', status: 'skipped' },
+          ],
+        },
+      ],
+    };
+    expect(gateReport(payload)).toEqual(payload);
+  });
+
+  it('rejects malformed evidence ids and too many steps', () => {
+    expect(gateReport({ components: [summary], evidenceIds: ['not-an-id'] })).toBeUndefined();
+    expect(
+      gateReport({ components: [{ type: 'steps', items: Array.from({ length: 13 }, () => ({ label: 'x' })) }] }),
+    ).toBeUndefined();
+  });
+
   it('rejects choices with fewer than two options', () => {
     expect(
       gateReport({ components: [{ type: 'choices', question: 'Next?', options: [{ label: 'Yes', send: 'yes' }] }] }),

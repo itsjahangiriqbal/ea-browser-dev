@@ -55,6 +55,7 @@ export async function captureEvidence(input: CaptureInput): Promise<EvidenceSumm
       url: record.url,
       ...(record.title ? { title: record.title } : {}),
       excerpt: quote.slice(0, EVIDENCE_EXCERPT_MAX),
+      artifact: record.artifact,
     };
   } catch (error) {
     console.error('[evidence] capture failed', error);

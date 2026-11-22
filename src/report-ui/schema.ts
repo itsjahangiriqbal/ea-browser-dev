@@ -41,16 +41,36 @@ export const ChoicesSchema = z.object({
     .max(4),
 });
 
+/** The plan actually carried out, shown as a short checked list. */
+export const StepsSchema = z.object({
+  type: z.literal('steps'),
+  title: z.string().max(120).optional(),
+  items: z
+    .array(
+      z.object({
+        label: z.string().min(1).max(200),
+        status: z.enum(['done', 'skipped', 'different']).optional(),
+      }),
+    )
+    .min(1)
+    .max(12),
+});
+
 export const ReportComponentSchema = z.discriminatedUnion('type', [
   FactListSchema,
   TableSchema,
   SummarySchema,
   ChoicesSchema,
+  StepsSchema,
 ]);
 export type ReportComponent = z.infer<typeof ReportComponentSchema>;
 
+export const EvidenceIdSchema = z.string().regex(/^ev-[a-z0-9-]{6,64}$/);
+
 export const ReportPayloadSchema = z.object({
   title: z.string().max(120).optional(),
+  /** Ids of the recorded reads the report is based on; the panel draws them as source chips. */
+  evidenceIds: z.array(EvidenceIdSchema).max(12).optional(),
   components: z.array(ReportComponentSchema).min(1).max(6),
 });
 export type ReportPayload = z.infer<typeof ReportPayloadSchema>;
