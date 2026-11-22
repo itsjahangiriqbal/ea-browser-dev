@@ -3,6 +3,8 @@
 import type { ReportComponent } from './schema';
 import { gateReport } from './schema';
 import { t } from '@src/ui/i18n';
+import { EvidenceChip } from '@src/side-panel/EvidenceChip';
+import type { EvidenceSummary } from '@src/evidence/schema';
 
 function Component({ c }: { c: ReportComponent }) {
   if (c.type === 'fact-list')
@@ -49,6 +51,28 @@ function Component({ c }: { c: ReportComponent }) {
         </table>
       </div>
     );
+  if (c.type === 'steps')
+    return (
+      <div className="flex flex-col gap-1">
+        {c.title ? <p className="text-sm font-semibold">{c.title}</p> : null}
+        <ol className="flex flex-col gap-0.5">
+          {c.items.map((item, i) => (
+            <li key={i} className="flex items-baseline gap-1.5 text-xs">
+              <span aria-hidden className="text-nb-muted">
+                {item.status === 'done'
+                  ? '✓'
+                  : item.status === 'skipped'
+                    ? '–'
+                    : item.status === 'different'
+                      ? '!'
+                      : '·'}
+              </span>
+              <span className={item.status === 'skipped' ? 'text-nb-muted line-through' : ''}>{item.label}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
   if (c.type === 'choices')
     return (
       <div className="flex flex-col gap-1">
@@ -70,7 +94,7 @@ function Component({ c }: { c: ReportComponent }) {
 }
 
 /** Re-validate at the view: an invalid payload shows the fallback line instead of a broken card. */
-export function ReportView({ payload }: { payload: unknown }) {
+export function ReportView({ payload, evidence }: { payload: unknown; evidence?: Record<string, EvidenceSummary> }) {
   const valid = gateReport(payload);
   if (!valid)
     return (
@@ -84,6 +108,14 @@ export function ReportView({ payload }: { payload: unknown }) {
       {valid.components.map((c, i) => (
         <Component key={i} c={c} />
       ))}
+      {valid.evidenceIds?.length ? (
+        <div className="flex flex-wrap items-center gap-1 border-t border-nb-border pt-2">
+          <span className="text-xs text-nb-muted">{t('report.sources')}</span>
+          {valid.evidenceIds.map(id => (
+            <EvidenceChip key={id} evidence={evidence?.[id]} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

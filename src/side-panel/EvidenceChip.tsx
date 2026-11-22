@@ -45,6 +45,13 @@ export function EvidenceChip({ evidence }: { evidence?: EvidenceSummary }) {
       {open ? (
         <span className="flex flex-col gap-0.5 rounded-lg border border-nb-border bg-nb-surface px-2 py-1 text-[11px] text-nb-muted">
           <span>{t('evidence.captured', { time: new Date(evidence.capturedAt).toLocaleString() })}</span>
+          {evidence.artifact?.kind === 'screenshot' && evidence.artifact.ref.startsWith('data:image/') ? (
+            <img
+              src={evidence.artifact.ref}
+              alt={t('evidence.screenshotAlt')}
+              className="max-h-32 max-w-56 rounded border border-nb-border object-contain"
+            />
+          ) : null}
           {evidence.excerpt ? (
             <span className="max-h-24 overflow-auto whitespace-pre-wrap">{evidence.excerpt}</span>
           ) : null}

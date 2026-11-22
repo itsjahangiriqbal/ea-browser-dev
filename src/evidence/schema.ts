@@ -38,5 +38,10 @@ export const EvidenceSummarySchema = z.object({
   url: z.string().optional(),
   title: z.string().optional(),
   excerpt: z.string().max(EVIDENCE_EXCERPT_MAX).optional(),
+  /** A screenshot read keeps its thumbnail here so the panel can show what was actually seen. */
+  artifact: z
+    .object({ kind: z.literal('text') })
+    .or(z.object({ kind: z.literal('screenshot'), ref: z.string() }))
+    .optional(),
 });
 export type EvidenceSummary = z.infer<typeof EvidenceSummarySchema>;
