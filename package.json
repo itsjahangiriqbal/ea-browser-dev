@@ -20,6 +20,7 @@
     "prettier": "prettier . --write --cache --cache-location node_modules/.cache/.prettiercache",
     "fixtures": "node fixtures/server.mjs",
     "autorun": "node fixtures/autorun.mjs",
+    "eval": "node fixtures/ea-autorun.mjs",
     "install-chrome": "node fixtures/chrome.mjs install",
     "clean-chrome": "node fixtures/chrome.mjs clean",
     "clean": "rimraf dist dist-zip .wxt .output"
