@@ -643,6 +643,16 @@ export function Composer({
               </button>
             </>
           ) : null}
+          {text && !active ? (
+            <button
+              type="button"
+              aria-label={t('composer.clear')}
+              title={t('composer.clear')}
+              className="flex size-7 shrink-0 items-center justify-center rounded-full text-nb-muted transition-colors hover:bg-nb-surface hover:text-nb-fg"
+              onClick={() => setText('')}>
+              <CloseIcon size={13} />
+            </button>
+          ) : null}
           {active ? (
             <button
               type="button"
