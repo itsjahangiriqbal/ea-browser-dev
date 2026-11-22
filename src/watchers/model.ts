@@ -1,6 +1,6 @@
-// Page watchers: the rules for pages the user wants checked for changes. V1 checks run when the user asks (Settings →
-// Watchers → Check now), never on a timer, and every detected change is recorded as an evidence record: what changed,
-// when, and from which source. Rules sit in chrome.storage.local, so they survive worker death.
+// Page watchers: the rules for pages the user wants checked for changes. Checks run when the user asks or on a simple
+// schedule, and every detected change is recorded as an evidence record: what changed, when, and from which source.
+// Rules sit in chrome.storage.local, so they survive worker death.
 import { createStorage } from '@src/store/storage';
 
 export interface WatchChange {
@@ -12,11 +12,29 @@ export interface WatchChange {
   evidenceId?: string;
 }
 
+export type WatchCadence = 'off' | 'hourly' | 'daily' | 'weekly';
+
+/** Minutes between automatic checks. Zero means the user checks by hand. */
+export function cadenceMinutes(cadence: WatchCadence | undefined): number {
+  switch (cadence) {
+    case 'hourly':
+      return 60;
+    case 'daily':
+      return 1_440;
+    case 'weekly':
+      return 10_080;
+    default:
+      return 0;
+  }
+}
+
 export interface WatchRule {
   id: string;
   /** The exact page URL to check. */
   url: string;
   name: string;
+  /** How often Chrome checks on its own. Older rules default to manual checks. */
+  cadence?: WatchCadence;
   createdAt: string;
   lastCheckedAt?: string;
   /** Hash of the last rendered text. */
@@ -32,7 +50,15 @@ export interface WatchRule {
 export const WATCH_TEXT_MAX = 20_000;
 export const WATCH_CHANGES_MAX = 10;
 
-export const watchersStorage = createStorage<WatchRule[]>('nb.watchers', [], { liveUpdate: true });
+/** A rule saved before scheduling existed gets the safe default; no migration of stored data is needed. */
+export function mergeWatchers(stored: unknown): WatchRule[] {
+  return Array.isArray(stored) ? stored.map(rule => ({ cadence: 'off' as const, ...rule })) : [];
+}
+
+export const watchersStorage = createStorage<WatchRule[]>('nb.watchers', [], {
+  liveUpdate: true,
+  merge: mergeWatchers,
+});
 
 export function newWatchId(): string {
   return `w-${crypto.randomUUID().slice(0, 8)}`;
