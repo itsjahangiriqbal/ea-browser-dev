@@ -7,6 +7,53 @@ import type { ModelRef, PermissionMode } from '@src/store/types';
 import { Button, Field, Input, Select } from './components';
 import { t } from './i18n';
 
+/**
+ * Ready-made steps in plain language. They are real `/` shortcuts with `[placeholders]` you replace in the composer.
+ * They live in code, not storage, so they cannot be lost by a settings reset.
+ */
+export const BUILTIN_SKILLS: Shortcut[] = [
+  {
+    name: 'research',
+    description: 'Find an answer across the pages you have open, with the source of every fact.',
+    text: 'Research [what I want to know] using the pages I have open. Make a short plan first, then read the relevant pages. Give me the answer in plain words and show where each fact came from.',
+  },
+  {
+    name: 'compare',
+    description: 'Put the differences between two pages or products into a simple table.',
+    text: 'Compare [first thing] with [second thing] on the pages I have open. Put the differences in a table with one column for each. Show where every value came from.',
+  },
+  {
+    name: 'watch',
+    description: 'Keep an eye on a page and tell you when something changes.',
+    text: 'Watch this page for changes to [what to look for]. When something changes, tell me what is new, when it changed, and show the exact new words with the page address.',
+  },
+  {
+    name: 'summarize',
+    description: 'Turn a long page into a few short, useful bullets.',
+    text: 'Summarize this page in five short bullets. Put the main point first, then only the details that matter for [what I need it for].',
+  },
+  {
+    name: 'fill-form',
+    description: 'Work through a form with you, without submitting it.',
+    text: 'Help me fill this form. Read each field, tell me in plain words what belongs there, and stop before submitting anything. Ask me for anything you cannot know.',
+  },
+];
+
+/** Built-in steps first, then the user's own. The settings editor uses `useShortcuts` so built-ins stay read-only. */
+export function builtinSkills(): SavedShortcut[] {
+  return BUILTIN_SKILLS.map(s => ({
+    ...s,
+    id: `builtin-${s.name}`,
+    pinned: true,
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  }));
+}
+
+export function useSkills(): SavedShortcut[] {
+  const user = useShortcuts();
+  return [...builtinSkills(), ...user];
+}
+
 /** The user's shortcuts, pinned first, kept current across the extension's pages. */
 export function useShortcuts(): SavedShortcut[] {
   const [list, setList] = useState<SavedShortcut[]>([]);
