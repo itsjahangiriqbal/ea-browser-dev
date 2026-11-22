@@ -45,6 +45,8 @@ export interface Settings {
   reportRegistry: boolean;
   /** Show the plain-language audit at the end of a run. */
   auditView: boolean;
+  /** Let saved memory notes reach the agent's prompt. */
+  remember: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -68,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   evidence: true,
   reportRegistry: true,
   auditView: true,
+  remember: true,
 };
 
 /** Stored settings over the defaults, so a field added later has its default. */

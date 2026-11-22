@@ -33,6 +33,7 @@ import {
   updateConversation,
 } from '@src/store/conversations';
 import { DEFAULT_SETTINGS, getLive, removeLive, setLive, settingsStorage } from '@src/store/settings';
+import { markMemoriesUsed, memoryStorage, relevantMemories } from '@src/store/memory';
 import { NOTE_LABEL, RunWriter } from '@src/agent/records';
 import { planRestore, RESTART_NOTE, takenOver } from '@src/agent/restore';
 import { runCompaction } from '@src/agent/compaction';
@@ -1547,6 +1548,10 @@ export class RunManager {
           plan = gate.plan;
         }
         if (plan) record.plan = { ...plan };
+        // Memory: only the notes whose words match this task reach the prompt. The switch can turn it off entirely.
+        const memoryTask = await this.#planTask(conversationId);
+        const memories = settings.remember ? await relevantMemories(memoryTask, await memoryStorage.get()) : [];
+        if (memories.length) void markMemoriesUsed(memories.map(m => m.id));
         const session = await this.#openSession(conversationId);
         record.tabs = session.tabIds();
         const tools = toolsForRun({ vision: model.profile.vision });
@@ -1560,6 +1565,7 @@ export class RunManager {
               responseLanguage: settings.responseLanguage,
               tools: tools.map(t => t.name),
               customInstructions: settings.customInstructions,
+              memories: memories.map(m => m.text),
             }) + (plan ? `\n\n${bindingIntent(plan.steps)}` : ''),
           tools,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,

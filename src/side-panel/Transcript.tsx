@@ -15,6 +15,8 @@ import { EvidenceChip } from './EvidenceChip';
 import { AuditView } from './AuditView';
 import { ReportView } from '@src/report-ui/ReportView';
 import type { ReportPayload } from '@src/report-ui/schema';
+import { addMemory } from '@src/store/memory';
+import { saveShortcut } from '@src/store/shortcuts';
 
 const URL_RE = /(https?:\/\/[^\s<>"')\]]+)/g;
 
@@ -649,6 +651,34 @@ function RunView({
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">
           {answer ? <CopyButton text={answer} /> : null}
+          {answer && showEvidence ? (
+            <button
+              type="button"
+              className="ml-2 text-xs text-nb-muted underline transition-colors hover:text-nb-fg"
+              onClick={() =>
+                void addMemory({
+                  text: answer,
+                  source: 'saved',
+                  url: rows.find(r => r.evidence?.url)?.evidence?.url,
+                })
+              }>
+              {t('panel.remember')}
+            </button>
+          ) : null}
+          {answer ? (
+            <button
+              type="button"
+              className="ml-2 text-xs text-nb-muted underline transition-colors hover:text-nb-fg"
+              onClick={() =>
+                void saveShortcut({
+                  name: `step-${Date.now().toString(36)}`,
+                  description: answer.replace(/\s+/g, ' ').slice(0, 120),
+                  text: answer.slice(0, 300),
+                })
+              }>
+              {t('panel.saveStep')}
+            </button>
+          ) : null}
           <Time at={last.at} now={now} />
         </div>
       ) : null}
