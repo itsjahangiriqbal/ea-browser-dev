@@ -20,6 +20,16 @@ const PlanStepsSchema = z.object({
 });
 
 /**
+ * Turns a plan tool payload into numbered steps, or an empty list when it did not validate. Kept separate from the
+ * model call so the validation contract is directly testable.
+ */
+export function toPlanSteps(input: unknown): PlanStep[] {
+  const parsed = PlanStepsSchema.safeParse(input);
+  if (!parsed.success) return [];
+  return parsed.data.steps.map((s, i) => ({ n: i + 1, text: s.text, mutates: s.mutates }));
+}
+
+/**
  * Drafts the plan for one task. Empty when the model called no plan tool or the payload did not validate: the caller
  * retries with a note, and an aborted signal propagates so the gate can stop the run.
  */
@@ -34,7 +44,5 @@ export async function draftPlan(options: { chat: ChatModel; task: string; signal
   });
   if (options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
   const call = result.toolCalls.find(c => c.toolName === 'plan');
-  const parsed = PlanStepsSchema.safeParse(call?.input);
-  if (!parsed.success) return [];
-  return parsed.data.steps.map((s, i) => ({ n: i + 1, text: s.text, mutates: s.mutates }));
+  return toPlanSteps(call?.input);
 }

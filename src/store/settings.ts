@@ -39,6 +39,12 @@ export interface Settings {
   pageBorder: boolean;
   /** Plan Mode: every run drafts a plan the user approves before it acts. */
   planGate: boolean;
+  /** Show quoted evidence chips beside reported facts. */
+  evidence: boolean;
+  /** Render finished reports through the validated component registry. */
+  reportRegistry: boolean;
+  /** Show the plain-language audit at the end of a run. */
+  auditView: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -59,6 +65,9 @@ export const DEFAULT_SETTINGS: Settings = {
   analyticsStats: true,
   pageBorder: true,
   planGate: true,
+  evidence: true,
+  reportRegistry: true,
+  auditView: true,
 };
 
 /** Stored settings over the defaults, so a field added later has its default. */

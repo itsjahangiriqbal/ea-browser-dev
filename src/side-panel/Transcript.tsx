@@ -172,6 +172,9 @@ export function Transcript({
   footer,
   actions,
   conversationId,
+  showEvidence = true,
+  showReport = true,
+  showAudit = true,
 }: {
   entries: DisplayEntry[];
   streaming: { id: string; text: string } | null;
@@ -180,6 +183,10 @@ export function Transcript({
   footer?: ReactNode;
   actions?: MessageActions;
   conversationId?: string;
+  /** View switches from Settings. Defaults keep direct renders (tests, previews) unchanged. */
+  showEvidence?: boolean;
+  showReport?: boolean;
+  showAudit?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -227,6 +234,9 @@ export function Transcript({
                 actions={actions}
                 retry={item === lastItem && item.kind === 'notice' && item.tone === 'error'}
                 conversationId={conversationId}
+                showEvidence={showEvidence}
+                showReport={showReport}
+                showAudit={showAudit}
               />
             </li>
           ))}
@@ -330,6 +340,9 @@ function ItemView({
   actions,
   retry,
   conversationId,
+  showEvidence,
+  showReport,
+  showAudit,
 }: {
   item: Item;
   now: number;
@@ -340,6 +353,9 @@ function ItemView({
   actions?: MessageActions;
   retry: boolean;
   conversationId?: string;
+  showEvidence: boolean;
+  showReport: boolean;
+  showAudit: boolean;
 }) {
   if (item.kind === 'user')
     return (
@@ -375,7 +391,7 @@ function ItemView({
   if (item.kind === 'report')
     return (
       <div className="text-sm">
-        <ReportView payload={item.data as ReportPayload} />
+        {showReport ? <ReportView payload={item.data as ReportPayload} /> : null}
         {actions?.pin ? (
           <button
             type="button"
@@ -407,6 +423,8 @@ function ItemView({
       live={live}
       settled={settled}
       conversationId={conversationId}
+      showEvidence={showEvidence}
+      showAudit={showAudit}
     />
   );
 }
@@ -541,14 +559,17 @@ function UserMessage({
 }
 
 /** A reply's text with [ev:ID] citations as chips and [plan:N] step markers as plan tags; unknown citations degrade. */
-function ReplyText({ text, tools }: { text: string; tools: ToolRow[] }) {
+function ReplyText({ text, tools, showEvidence }: { text: string; tools: ToolRow[]; showEvidence: boolean }) {
   const parts = text.split(/(\[ev:[A-Za-z0-9-]+\]|\[plan:\d+\]|\[plan:deviation\])/g);
   if (parts.length === 1) return <Markdown text={text} />;
   return (
     <>
       {parts.map((part, i) => {
         const ev = /^\[ev:([A-Za-z0-9-]+)\]$/.exec(part);
-        if (ev) return <EvidenceChip key={i} evidence={tools.find(t => t.evidence?.id === ev[1])?.evidence} />;
+        if (ev)
+          return showEvidence ? (
+            <EvidenceChip key={i} evidence={tools.find(t => t.evidence?.id === ev[1])?.evidence} />
+          ) : null;
         const step = /^\[plan:(\d+)\]$/.exec(part);
         if (step)
           return (
@@ -581,6 +602,8 @@ function RunView({
   live,
   settled,
   conversationId,
+  showEvidence,
+  showAudit,
 }: {
   item: RunItem;
   now: number;
@@ -588,6 +611,8 @@ function RunView({
   live?: { waiting: boolean };
   settled: boolean;
   conversationId?: string;
+  showEvidence: boolean;
+  showAudit: boolean;
 }) {
   const { replies, opened, start } = item;
   const rows: ToolRow[] = runRows(
@@ -611,12 +636,12 @@ function RunView({
         streaming?.id === r.id ? (
           streaming.text ? (
             <div key={r.id} className="nb-answer">
-              <ReplyText text={streaming.text} tools={r.tools} />
+              <ReplyText text={streaming.text} tools={r.tools} showEvidence={showEvidence} />
             </div>
           ) : null
         ) : r.text ? (
           <div key={r.id} className="nb-answer">
-            <ReplyText text={r.text} tools={r.tools} />
+            <ReplyText text={r.text} tools={r.tools} showEvidence={showEvidence} />
           </div>
         ) : null,
       )}
@@ -627,7 +652,7 @@ function RunView({
           <Time at={last.at} now={now} />
         </div>
       ) : null}
-      {settled && conversationId ? <AuditView conversationId={conversationId} /> : null}
+      {settled && conversationId && showAudit ? <AuditView conversationId={conversationId} /> : null}
     </div>
   );
 }

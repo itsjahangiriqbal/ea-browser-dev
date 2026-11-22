@@ -426,7 +426,7 @@ export function App() {
       ) : null}
       {!empty ? (
         <>
-          {state.pins.length ? (
+          {state.pins.length && settings.reportRegistry ? (
             <div className="flex flex-col gap-2 border-b border-nb-border px-3 pb-3" data-role="pinned">
               <p className="text-xs font-semibold text-nb-muted">{t('pins.title')}</p>
               {state.pins.map(pin => (
@@ -461,6 +461,9 @@ export function App() {
                   }
                 : undefined
             }
+            showEvidence={settings.evidence}
+            showReport={settings.reportRegistry}
+            showAudit={settings.auditView}
           />
         </>
       ) : (
