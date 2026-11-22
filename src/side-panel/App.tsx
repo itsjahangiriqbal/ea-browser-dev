@@ -33,6 +33,7 @@ import en from '@src/ui/locales/en.json';
 import { installTestHook } from './test-hook';
 import type { SavedShortcut } from '@src/store/shortcuts';
 import { useSkills } from '@src/ui/shortcuts';
+import { SourcePicker, useSources } from '@src/ui/sources';
 import { AutoNotice } from '@src/ui/auto-notice';
 import { CameraIcon, HistoryIcon, LogoMark, NewChatIcon, SettingsIcon } from '@src/ui/icons';
 import { websiteUrl } from '@src/ui/links';
@@ -90,6 +91,7 @@ export function App() {
   const [draftPair, setDraftPair] = useState<LivePair | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const shortcuts = useSkills();
+  const chosenSources = useSources(state.conversationId ?? undefined);
   const [autoNotice, setAutoNotice] = useState(false);
   /** A message held back because it looks like a card number. */
   const [held, setHeld] = useState<string | null>(null);
@@ -464,6 +466,7 @@ export function App() {
             showEvidence={settings.evidence}
             showReport={settings.reportRegistry}
             showAudit={settings.auditView}
+            sources={chosenSources}
           />
         </>
       ) : (
@@ -549,6 +552,7 @@ export function App() {
           else setPendingTabs(tabs => tabs.filter(p => p.tabId !== tabId));
         }}
       />
+      <SourcePicker conversationId={state.conversationId ?? undefined} />
       <Composer
         active={active}
         mode={mode}
