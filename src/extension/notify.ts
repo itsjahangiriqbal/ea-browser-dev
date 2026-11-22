@@ -6,6 +6,7 @@ import { siteOf } from '@src/browser-control';
 import type { OpenPrompt } from '@src/ui/protocol';
 
 const tabOfNotification = new Map<string, number>();
+const urlOfNotification = new Map<string, string>();
 
 const NEEDS: Record<string, (site: string) => string> = {
   'write-card': site => `EA Browser asks before it changes something on ${site}.`,
@@ -26,6 +27,13 @@ export async function notifyNeeds(prompt: OpenPrompt, fallbackTab: number | unde
   const tabId = prompt.tabId ?? fallbackTab;
   const site = await siteOfTab(tabId);
   await show(`needs-${prompt.id}`, (NEEDS[prompt.kind] ?? NEEDS.confirm)(site), tabId);
+}
+
+/** A watched page changed. The message is our own words plus the check's short diff — never model output. */
+export async function notifyWatchChange(ruleId: string, summary: string, url: string): Promise<void> {
+  const id = `watch-${ruleId}`;
+  urlOfNotification.set(id, url);
+  await show(id, `A page you watch changed: ${summary}`, undefined);
 }
 
 export async function notifyFinished(conversationId: string, ok: boolean, tabId: number | undefined): Promise<void> {
@@ -50,7 +58,13 @@ export function clearNotification(id: string): void {
 
 function onClicked(id: string): void {
   const tabId = tabOfNotification.get(id);
+  const url = urlOfNotification.get(id);
+  urlOfNotification.delete(id);
   clearNotification(id);
+  if (url) {
+    void chrome.tabs.create({ url }).catch(() => undefined);
+    return;
+  }
   if (tabId === undefined) return;
   // A click is a user gesture: the panel may open here (it is not known whether Chrome accepts it).
   chrome.sidePanel.open({ tabId }).catch(() => undefined);

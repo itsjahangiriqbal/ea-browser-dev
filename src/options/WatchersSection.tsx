@@ -1,10 +1,12 @@
-// Settings → Watchers: the pages the user wants checked for changes. V1 checks run when the user asks; every detected
-// change is recorded as evidence (what changed, when, from which source) and shown on the rule.
+// Settings → Watchers: the pages the user wants checked for changes. A check runs on the chosen schedule or when the
+// user asks; every change is recorded as evidence (what changed, when, from which source) and shown on the rule.
 import { useState } from 'react';
+import { Select } from '@src/ui/components';
 import { useStorage } from '@src/ui/hooks';
 import { t } from '@src/ui/i18n';
 import { checkWatch } from '@src/watchers/check';
-import { newWatchId, watchersStorage, type WatchRule } from '@src/watchers/model';
+import { newWatchId, watchersStorage, type WatchCadence, type WatchRule } from '@src/watchers/model';
+import { scheduleWatch, unscheduleWatch } from '@src/watchers/schedule';
 import { SettingsCard } from './SettingsCard';
 
 const inputClass =
@@ -34,6 +36,7 @@ export function WatchersSection() {
   const rules = useStorage(watchersStorage, [] as WatchRule[]) ?? [];
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
+  const [cadence, setCadence] = useState<WatchCadence>('daily');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
 
@@ -53,17 +56,26 @@ export function WatchersSection() {
       id: newWatchId(),
       url: normalized,
       name: name.trim() || parsed.host + (parsed.pathname === '/' ? '' : parsed.pathname),
+      cadence,
       createdAt: new Date().toISOString(),
       revision: 0,
       changes: [],
     };
     await watchersStorage.set(list => [...list, rule]);
+    await scheduleWatch(rule);
     setUrl('');
     setName('');
   };
 
   const remove = async (id: string) => {
+    await unscheduleWatch(id);
     await watchersStorage.set(list => list.filter(w => w.id !== id));
+  };
+
+  const changeCadence = async (rule: WatchRule, next: WatchCadence) => {
+    const updated = { ...rule, cadence: next };
+    await watchersStorage.set(list => list.map(w => (w.id === rule.id ? updated : w)));
+    await scheduleWatch(updated);
   };
 
   const checkNow = async (rule: WatchRule) => {
@@ -93,6 +105,15 @@ export function WatchersSection() {
             value={name}
             onChange={e => setName(e.target.value)}
           />
+          <Select
+            aria-label={t('watchers.cadence')}
+            value={cadence}
+            onChange={e => setCadence(e.target.value as WatchCadence)}>
+            <option value="off">{t('watchers.cadence.off')}</option>
+            <option value="hourly">{t('watchers.cadence.hourly')}</option>
+            <option value="daily">{t('watchers.cadence.daily')}</option>
+            <option value="weekly">{t('watchers.cadence.weekly')}</option>
+          </Select>
           <button type="button" className={buttonClass} onClick={() => void add()}>
             {t('watchers.add')}
           </button>
@@ -111,6 +132,18 @@ export function WatchersSection() {
                 ? t('watchers.lastChecked', { time: timeOf(rule.lastCheckedAt) })
                 : t('watchers.neverChecked')}
             </p>
+            <label className="flex items-center gap-2 text-sm">
+              <span className="text-nb-muted">{t('watchers.cadence')}</span>
+              <Select
+                aria-label={t('watchers.cadence')}
+                value={rule.cadence ?? 'off'}
+                onChange={e => void changeCadence(rule, e.target.value as WatchCadence)}>
+                <option value="off">{t('watchers.cadence.off')}</option>
+                <option value="hourly">{t('watchers.cadence.hourly')}</option>
+                <option value="daily">{t('watchers.cadence.daily')}</option>
+                <option value="weekly">{t('watchers.cadence.weekly')}</option>
+              </Select>
+            </label>
             {latest ? (
               <p className="text-sm">
                 <span className="text-nb-muted">{timeOf(latest.at)}: </span>
