@@ -56,6 +56,8 @@ export type PanelCommand =
   | { type: 'new-chat'; tabId: number }
   | { type: 'compact'; conversationId: string }
   | { type: 'stop' | 'resume' | 'continue'; conversationId: string }
+  /** Stop every run in every conversation, not just this panel's. */
+  | { type: 'stop-all' }
   | { type: 'answer'; promptId: string; answer: unknown }
   /** Pin or unpin a report entry (C3): answered with a `pins_changed` event to this panel. */
   | { type: 'pins'; conversationId: string; entryId: string; op: 'toggle' }
