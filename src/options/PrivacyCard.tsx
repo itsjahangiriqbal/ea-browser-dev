@@ -26,6 +26,13 @@ export function PrivacyCard() {
           onChange={on => void settingsStorage.set(s => ({ ...s, analyticsStats: on }))}
         />
       </SettingsRow>
+      <SettingsRow label={t('privacy.localOnly')} description={t('privacy.localOnlyHint')}>
+        <Switch
+          aria-label={t('privacy.localOnly')}
+          checked={settings.localOnly}
+          onChange={on => void settingsStorage.set(s => ({ ...s, localOnly: on }))}
+        />
+      </SettingsRow>
       <a className="self-start text-sm text-nb-accent underline" href={PRIVACY_URL} target="_blank" rel="noreferrer">
         {t('privacy.policy')}
       </a>

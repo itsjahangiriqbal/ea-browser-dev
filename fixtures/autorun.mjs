@@ -47,8 +47,11 @@ const productPermissions = flag('--product-permissions');
 const outDir = join(root, '.output', productPermissions ? 'autorun-product' : 'autorun');
 
 if (!flag('--no-build')) {
-  execFileSync('corepack', ['pnpm', 'exec', 'wxt', 'build'], {
+  // Windows installs corepack as corepack.cmd; Node's execFileSync does not resolve .cmd without a shell.
+  const corepack = process.platform === 'win32' ? 'corepack.cmd' : 'corepack';
+  execFileSync(corepack, ['pnpm', 'exec', 'wxt', 'build'], {
     cwd: root,
+    shell: process.platform === 'win32',
     stdio: ['ignore', 'ignore', 'inherit'],
     env: { ...process.env, WXT_AUTORUN_URL: base, ...(productPermissions ? { WXT_PRODUCT_PERMISSIONS: '1' } : {}) },
   });
