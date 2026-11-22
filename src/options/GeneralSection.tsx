@@ -157,6 +157,29 @@ export function GeneralSection() {
           />
         </SettingsRow>
       </SettingsCard>
+      <SettingsCard title={t('general.resultsTitle')} className="flex flex-col gap-6">
+        <SettingsRow label={t('general.evidence')} description={t('general.evidenceHint')}>
+          <Switch
+            aria-label={t('general.evidence')}
+            checked={settings.evidence}
+            onChange={on => void settingsStorage.set(s => ({ ...s, evidence: on }))}
+          />
+        </SettingsRow>
+        <SettingsRow label={t('general.reportRegistry')} description={t('general.reportRegistryHint')}>
+          <Switch
+            aria-label={t('general.reportRegistry')}
+            checked={settings.reportRegistry}
+            onChange={on => void settingsStorage.set(s => ({ ...s, reportRegistry: on }))}
+          />
+        </SettingsRow>
+        <SettingsRow label={t('general.auditView')} description={t('general.auditViewHint')}>
+          <Switch
+            aria-label={t('general.auditView')}
+            checked={settings.auditView}
+            onChange={on => void settingsStorage.set(s => ({ ...s, auditView: on }))}
+          />
+        </SettingsRow>
+      </SettingsCard>
       <KeyboardShortcut />
     </div>
   );

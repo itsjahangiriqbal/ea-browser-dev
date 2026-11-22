@@ -4,7 +4,7 @@ This file provides guidance to AI coding assistants (e.g., Claude Code, GitHub C
 
 ## Project Overview
 
-This repository is the next version of Nanobrowser, an AI web automation Chrome extension, rebuilt from the ground up. It has two parts:
+This repository is **EA Browser**, a Final Year Project Chrome extension: an AI browser agent where the user approves a plan before it acts, every reported fact carries its source, and a plain-language audit explains what happened. It is built on the Apache-2.0 nanobrowser 0.3.0 foundation, disclosed in `NOTICE.md` and `DERIVATION.md`. It has two parts:
 
 - **The browser control layer**: a deterministic layer that observes a page, acts on it, and reports what happened. It is part of the extension, and its client is the extension's own agent, in-process.
 - **The extension** that end users run: the side panel, the one agent that works in it, model providers, and the features around them. It sits on top of the layer.
@@ -13,8 +13,9 @@ This repository is the next version of Nanobrowser, an AI web automation Chrome 
 
 - **Built and maintained:** the browser control layer, a simple Chrome extension for testing it by hand (the test panel), fixture pages, unit tests, and the automated checks.
 - **Built and maintained:** the extension. Its first release has a side panel per tab, one agent loop, model providers through the Vercel AI SDK, the permission modes, shortcuts, attachments (images and text), upload into pages, saved files, voice input through OpenAI's or Gemini's voice model, three UI languages (English, Simplified Chinese, Traditional Chinese), a glowing border on the pages the agent works on (with a switch in Settings), anonymous analytics (a daily count of users and usage counts, both on until the user turns them off) with no identifier, and a card that asks a user who uses it often to rate it in the store.
-- **Not in the first release:** for example skills the model loads, site notes, saved memory, the in-page Stop pill, PDF and Office parsing, the text tool-call parser, scheduled tasks. Do not add any of these unless asked.
-- **Not in scope:** an MCP bridge, browsers other than Chrome and Edge, a planner and navigator design, several cooperating agents.
+- **Roadmap (no longer forbidden):** saved memory with simple retrieval, reusable Skills and task templates, scheduled watchers with alerts, multi-tab research with per-source citations, replay/trace export, a command palette, and document parsing. Add each behind a setting and with plain-language user copy; do not add a backend.
+- **EA Browser's own layers:** Plan Mode (`src/plan/`), Evidence (`src/evidence/`), the validated report registry (`src/report-ui/`), the audit view (`src/audit/`), and Watchers (`src/watchers/`). Each has a switch in Settings: Plan before acting, Show where facts came from, Use checked result cards, Show what happened.
+- **Not in scope:** browsers other than Chrome and Edge, a planner/navigator split, several cooperating agents, a server or accounts, and heavyweight optimizations (vector databases, embeddings, model fine-tuning).
 
 ## Fixed design constraints
 
@@ -71,7 +72,7 @@ For the agent and the extension:
 - `src/background/` - The layer's test extension in the worker: the test panel's messages and `UserPrompt`, and the automated checks and scenario sets that `pnpm autorun` runs (`checks/`, `scenarios/`). The product's controller is created in `src/extension/layer.ts`
 - `fixtures/` - Static test pages for the layer's and the extension's scenario sets, the fixture server (with a fake OpenAI-compatible model) and `autorun.mjs`
 - `README.md`, `CONTRIBUTING.md`, `PRIVACY.md`, `SECURITY.md`, `LICENSE`, `.github/` - The project's pages for users and contributors, the issue templates and the CI workflow (`.github/workflows/`). `PRIVACY.md` says what data leaves the browser and where it goes; a change to that updates it
-- `AGENTS.md` - This file; `CLAUDE.md` is a link to it
+- `AGENTS.md` - This file; `CLAUDE.md` is a copy kept in sync with it
 - `.env.example` - The PostHog key and host a production build reads; with both set it sends analytics, and development and autorun builds never send to PostHog
 
 The extension:
@@ -100,7 +101,7 @@ pnpm 10.34.7 is pinned in `package.json` (`packageManager`). If the global `pnpm
 - `pnpm install` - Install dependencies (also runs `wxt prepare`)
 - `pnpm dev` - WXT development mode; load `dist/` unpacked in Chrome
 - `pnpm build` - Build the Chrome MV3 extension into `dist/`
-- `pnpm zip` - Build, then pack `dist/` into `dist-zip/nanobrowser-<version>.zip` (source maps left out) for a release or the Chrome Web Store
+- `pnpm zip` - Build, then pack `dist/` into `dist-zip/ea-browser-<version>.zip` (source maps left out) for a release or the Chrome Web Store
 - `pnpm type-check` - TypeScript type checking
 - `pnpm lint` - ESLint, including the import rules: the layer's (`src/browser-control/`) and the extension's (Import rules, above)
 - `pnpm test` - Unit tests (Vitest); tests live in `__tests__/` folders under `src/`
