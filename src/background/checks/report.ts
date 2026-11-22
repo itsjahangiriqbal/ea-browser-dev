@@ -66,7 +66,11 @@ defineCheck({
         },
       ]);
       await panel(page.id!, 'type-send', { text: `${FIXTURE_ORIGIN}/c-text.html the fees, as a table` });
-      const conversationId = await until(() => conversationOf(page.id!), id => !!id, 'conversation');
+      const conversationId = await until(
+        () => conversationOf(page.id!),
+        id => !!id,
+        'conversation',
+      );
       try {
         // The user's message carries a URL: it renders as the link container, with the ask affordance.
         report.linkCard = await until(

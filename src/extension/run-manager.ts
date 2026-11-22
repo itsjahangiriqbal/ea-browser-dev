@@ -336,7 +336,12 @@ export class RunManager {
       // relaunches the run with the plan bound.
       if (run.plan?.status === 'awaiting' && run.plan.steps.length) {
         void this.broker
-          .open<PlanAnswer>(conversationId, 'plan', { steps: run.plan.steps, resumed: true }, new AbortController().signal)
+          .open<PlanAnswer>(
+            conversationId,
+            'plan',
+            { steps: run.plan.steps, resumed: true },
+            new AbortController().signal,
+          )
           .then(answer => {
             if (answer === 'withdrawn' || answer.kind !== 'approve') return;
             const approved: PlanRecord = {
@@ -565,10 +570,7 @@ export class RunManager {
         await updateConversation(command.conversationId, { pins: [...pins] });
         const branch = await activeBranch(command.conversationId);
         const pinned = branch
-          .filter(
-            (e): e is EntryOf<'ui'> =>
-              e.type === 'ui' && e.kind === 'report' && (pins as Set<string>).has(e.id),
-          )
+          .filter((e): e is EntryOf<'ui'> => e.type === 'ui' && e.kind === 'report' && (pins as Set<string>).has(e.id))
           .map(e => ({ id: e.id, data: e.data }));
         this.emit(command.conversationId, { type: 'pins_changed', pins: pinned });
         return;
@@ -1187,7 +1189,8 @@ export class RunManager {
       await controller.closeSession(session);
     }
     const data = result.ok ? (result as { data?: { base64?: string; mimeType?: string } }).data : undefined;
-    if (!data?.base64) return say('This page cannot be captured: Chrome does not let extensions capture its own pages.');
+    if (!data?.base64)
+      return say('This page cannot be captured: Chrome does not let extensions capture its own pages.');
     const mimeType = data.mimeType ?? 'image/png';
     const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
     console.log('[capture] stage: bytes', bytes.length);
@@ -1552,11 +1555,12 @@ export class RunManager {
           runId,
           startedAt: record.startedAt,
           model,
-          system: agentSystemPrompt({
-            responseLanguage: settings.responseLanguage,
-            tools: tools.map(t => t.name),
-            customInstructions: settings.customInstructions,
-          }) + (plan ? `\n\n${bindingIntent(plan.steps)}` : ''),
+          system:
+            agentSystemPrompt({
+              responseLanguage: settings.responseLanguage,
+              tools: tools.map(t => t.name),
+              customInstructions: settings.customInstructions,
+            }) + (plan ? `\n\n${bindingIntent(plan.steps)}` : ''),
           tools,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,
           layer: layerPort(session, this.border),
@@ -1589,11 +1593,10 @@ export class RunManager {
         record.debt = loop.debt;
         record.guards = loop.guards.state;
         if (record.plan) {
-          record.plan.status =
-            end.status === 'stopped' ? 'stopped' : end.status === 'failed' ? 'failed' : 'completed';
+          record.plan.status = end.status === 'stopped' ? 'stopped' : end.status === 'failed' ? 'failed' : 'completed';
           // The agent marks its own deviations in the final answer; they are persisted on the plan for the audit.
           const deviations: string[] = [];
-          for (const m of (end.summary ?? '').matchAll(/\[plan:deviation\]\s*([^\[]*)/g)) {
+          for (const m of (end.summary ?? '').matchAll(/\[plan:deviation\]\s*([^[]*)/g)) {
             const text = m[1].trim().slice(0, 200);
             if (text) deviations.push(text);
           }

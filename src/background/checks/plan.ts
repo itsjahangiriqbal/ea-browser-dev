@@ -49,11 +49,18 @@ defineCheck({
         { text: 'The page is read.' },
       ]);
       await panel(page.id!, 'type-send', { text: 'Read this page' });
-      const conversationId = await until(() => conversationOf(page.id!), id => !!id, 'conversation');
+      const conversationId = await until(
+        () => conversationOf(page.id!),
+        id => !!id,
+        'conversation',
+      );
       report.cardOpens = await until(
         async () => {
           const body = (await panel(page.id!, 'read')).body;
-          const step = (await panel(page.id!, 'field', { label: 'Step 1' })) as unknown as { ok: boolean; value: string };
+          const step = (await panel(page.id!, 'field', { label: 'Step 1' })) as unknown as {
+            ok: boolean;
+            value: string;
+          };
           return body.includes('Approve plan') && step.ok && step.value.includes('Read the page text');
         },
         ok => ok,
@@ -85,7 +92,10 @@ defineCheck({
       await panel(page.id!, 'type-send', { text: 'Read it again' });
       await until(
         async () => {
-          const step = (await panel(page.id!, 'field', { label: 'Step 1' })) as unknown as { ok: boolean; value: string };
+          const step = (await panel(page.id!, 'field', { label: 'Step 1' })) as unknown as {
+            ok: boolean;
+            value: string;
+          };
           return step.ok && step.value.includes('Wrong first plan');
         },
         ok => ok,
@@ -97,7 +107,10 @@ defineCheck({
       report.redrafted = await until(
         async () => {
           const body = (await panel(page.id!, 'read')).body;
-          const step = (await panel(page.id!, 'field', { label: 'Step 1' })) as unknown as { ok: boolean; value: string };
+          const step = (await panel(page.id!, 'field', { label: 'Step 1' })) as unknown as {
+            ok: boolean;
+            value: string;
+          };
           return body.includes('Approve plan') && step.ok && step.value.includes('Better second plan');
         },
         ok => ok,

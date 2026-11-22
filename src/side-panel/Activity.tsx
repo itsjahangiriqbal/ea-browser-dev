@@ -106,7 +106,18 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
 }
 
 /** The calls worth calling out in the experience; everything else is the machinery, dimmed. */
-const TIER_A = new Set(['snapshot', 'read', 'find', 'navigate', 'download', 'click', 'type', 'fill_form', 'upload', 'screenshot']);
+const TIER_A = new Set([
+  'snapshot',
+  'read',
+  'find',
+  'navigate',
+  'download',
+  'click',
+  'type',
+  'fill_form',
+  'upload',
+  'screenshot',
+]);
 
 function Row({ row }: { row: ToolRow }) {
   const [open, setOpen] = useState(row.status === 'failed');

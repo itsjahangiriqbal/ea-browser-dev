@@ -14,6 +14,7 @@ import { Markdown } from './Markdown';
 import { EvidenceChip } from './EvidenceChip';
 import { AuditView } from './AuditView';
 import { ReportView } from '@src/report-ui/ReportView';
+import type { ReportPayload } from '@src/report-ui/schema';
 
 const URL_RE = /(https?:\/\/[^\s<>"')\]]+)/g;
 
@@ -38,9 +39,13 @@ function LinkCard({ url, onAsk }: { url: string; onAsk?: (text: string) => void 
     }
   })();
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-nb-border bg-nb-surface px-2.5 py-2" data-role="link-card">
+    <div
+      className="flex flex-col gap-1 rounded-xl border border-nb-border bg-nb-surface px-2.5 py-2"
+      data-role="link-card">
       <div className="flex items-center gap-1.5">
-        <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-nb-accent/15 text-[10px] font-semibold text-nb-accent">
+        <span
+          aria-hidden
+          className="flex size-5 shrink-0 items-center justify-center rounded bg-nb-accent/15 text-[10px] font-semibold text-nb-accent">
           {host.charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 truncate text-xs font-medium">{host}</span>
@@ -79,14 +84,15 @@ function UrlAware({ text, onAsk }: { text: string; onAsk?: (t: string) => void }
   const parts = text.split(URL_RE);
   const cards = parts.filter(p => URL_RE.test(p));
   if (!cards.length) return <>{text}</>;
-  const rest = parts.filter(p => !URL_RE.test(p)).join(' ').trim();
+  const rest = parts
+    .filter(p => !URL_RE.test(p))
+    .join(' ')
+    .trim();
   const dominant = rest.length <= 30;
   return (
     <div className={dominant ? 'flex flex-col gap-1.5' : 'whitespace-pre-wrap break-words'}>
       {dominant
-        ? cards.map((u, i) => (
-            <LinkCard key={i} url={u} onAsk={onAsk} />
-          ))
+        ? cards.map((u, i) => <LinkCard key={i} url={u} onAsk={onAsk} />)
         : parts.map((p, i) =>
             URL_RE.test(p) ? (
               <a key={i} className="break-all text-nb-link underline" href={p} target="_blank" rel="noreferrer">
@@ -369,7 +375,7 @@ function ItemView({
   if (item.kind === 'report')
     return (
       <div className="text-sm">
-        <ReportView payload={item.data as import('@src/report-ui/schema').ReportPayload} />
+        <ReportView payload={item.data as ReportPayload} />
         {actions?.pin ? (
           <button
             type="button"
@@ -393,7 +399,16 @@ function ItemView({
         </ol>
       </div>
     );
-  return <RunView item={item} now={now} streaming={streaming} live={live} settled={settled} conversationId={conversationId} />;
+  return (
+    <RunView
+      item={item}
+      now={now}
+      streaming={streaming}
+      live={live}
+      settled={settled}
+      conversationId={conversationId}
+    />
+  );
 }
 
 /**
@@ -489,10 +504,7 @@ function UserMessage({
             <span className="block truncate text-nb-muted">{q.title || q.url}</span>
           </blockquote>
         ))}
-        <UrlAware
-          text={text}
-          onAsk={t => window.dispatchEvent(new CustomEvent('nb-send', { detail: t }))}
-        />
+        <UrlAware text={text} onAsk={t => window.dispatchEvent(new CustomEvent('nb-send', { detail: t }))} />
         <AttachmentChips files={(attachments ?? []).map(ref => ({ ref }))} />
       </div>
       {/* Over the gap below the message, shown on hover or while a button in it has focus; the buttons stay in place
@@ -576,7 +588,8 @@ function RunView({
   live?: { waiting: boolean };
   settled: boolean;
   conversationId?: string;
-}) {  const { replies, opened, start } = item;
+}) {
+  const { replies, opened, start } = item;
   const rows: ToolRow[] = runRows(
     replies.flatMap(r => r.tools),
     opened,

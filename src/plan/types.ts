@@ -9,14 +9,7 @@ export interface PlanStep {
   mutates: boolean;
 }
 
-export type PlanStatus =
-  | 'drafting'
-  | 'awaiting'
-  | 'approved'
-  | 'executing'
-  | 'completed'
-  | 'stopped'
-  | 'failed';
+export type PlanStatus = 'drafting' | 'awaiting' | 'approved' | 'executing' | 'completed' | 'stopped' | 'failed';
 
 export interface PlanRecord {
   steps: PlanStep[];
@@ -33,5 +26,4 @@ export interface PlanRecord {
 
 /** What the plan card answers with. */
 export type PlanAnswer =
-  | { kind: 'approve'; steps: Array<{ text: string; mutates: boolean }> }
-  | { kind: 'reject'; note: string };
+  { kind: 'approve'; steps: Array<{ text: string; mutates: boolean }> } | { kind: 'reject'; note: string };

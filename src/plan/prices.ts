@@ -67,8 +67,7 @@ export function estimateLabel(options: {
   const tokens = Math.max(1, Math.round((chars / 4) * options.factor));
   const tok = `≈ ${tokens.toLocaleString('en-US')} tokens`;
   const price = priceOf(options.provider, options.model);
-  if (!price.priced)
-    return `${tok} · Token estimate only. No price data for this model yet.`;
+  if (!price.priced) return `${tok} · Token estimate only. No price data for this model yet.`;
   if (price.input === 0 && price.output === 0) return `${tok} · local model: no API cost.`;
   const usd = (tokens / 1e6) * price.input + (1_000 / 1e6) * price.output;
   return `${tok} · ≈ $${usd.toFixed(4)} (approximate)`;

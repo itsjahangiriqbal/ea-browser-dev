@@ -99,12 +99,11 @@ describe('evidence capture', () => {
 
   it('skips failures, pageless results and empty reads', async () => {
     const none = { conversationId: 'c1', runId: 'r1', toolCallId: 't3', toolName: 'read', now: NOW };
-    expect((await captureEvidence({ ...none, text: 'x', result: readResult('x', false) }))).toBeUndefined();
-    expect((await captureEvidence({ ...none, text: 'x', result: { ok: true, text: 'x' } as unknown as Result })))
-      .toBeUndefined();
+    expect(await captureEvidence({ ...none, text: 'x', result: readResult('x', false) })).toBeUndefined();
     expect(
-      (await captureEvidence({ ...none, text: '   ', result: readResult('   ') })),
+      await captureEvidence({ ...none, text: 'x', result: { ok: true, text: 'x' } as unknown as Result }),
     ).toBeUndefined();
+    expect(await captureEvidence({ ...none, text: '   ', result: readResult('   ') })).toBeUndefined();
     expect(await countEvidence()).toBe(0);
   });
 

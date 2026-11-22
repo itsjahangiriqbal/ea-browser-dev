@@ -21,7 +21,7 @@ import { Transcript } from './Transcript';
 import { HistoryDrawer } from './History';
 import { Cards, containsCardNumber } from './Cards';
 import { ReportView } from '@src/report-ui/ReportView';
-import { CameraIcon } from '@src/ui/icons';
+import type { ReportPayload } from '@src/report-ui/schema';
 import { NoticeCard } from './NoticeCard';
 import { WhatsNewCard, useWhatsNew } from './WhatsNewCard';
 import { RatingCard, ratingMovedOn, useRatingCard } from './RatingCard';
@@ -34,7 +34,7 @@ import { installTestHook } from './test-hook';
 import type { SavedShortcut } from '@src/store/shortcuts';
 import { useShortcuts } from '@src/ui/shortcuts';
 import { AutoNotice } from '@src/ui/auto-notice';
-import { HistoryIcon, LogoMark, NewChatIcon, SettingsIcon } from '@src/ui/icons';
+import { CameraIcon, HistoryIcon, LogoMark, NewChatIcon, SettingsIcon } from '@src/ui/icons';
 import { websiteUrl } from '@src/ui/links';
 
 const NO_PROVIDERS: ProviderConfig[] = [];
@@ -430,38 +430,38 @@ export function App() {
             <div className="flex flex-col gap-2 border-b border-nb-border px-3 pb-3" data-role="pinned">
               <p className="text-xs font-semibold text-nb-muted">{t('pins.title')}</p>
               {state.pins.map(pin => (
-                <ReportView key={pin.id} payload={pin.data as import('@src/report-ui/schema').ReportPayload} />
+                <ReportView key={pin.id} payload={pin.data as ReportPayload} />
               ))}
             </div>
           ) : null}
           <Transcript
-          conversationId={state.conversationId ?? undefined}
-          entries={state.entries}
-          streaming={state.streaming}
-          live={
-            state.status === 'running' || state.status === 'awaiting_user'
-              ? { startedAt: state.startedAt, waiting: state.status === 'awaiting_user' }
-              : undefined
-          }
-          actions={
-            state.conversationId && client
-              ? {
-                  idle: !active,
-                  pin: entryId =>
-                    client.send({
-                      type: 'pins',
-                      conversationId: state.conversationId!,
-                      entryId,
-                      op: 'toggle',
-                    }),
-                  edit: (entryId, text) =>
-                    startRun({ type: 'edit', conversationId: state.conversationId!, entryId, text }),
-                  restart: entryId => startRun({ type: 'restart', conversationId: state.conversationId!, entryId }),
-                  retry: () => startRun({ type: 'retry', conversationId: state.conversationId! }),
-                }
-              : undefined
-          }
-        />
+            conversationId={state.conversationId ?? undefined}
+            entries={state.entries}
+            streaming={state.streaming}
+            live={
+              state.status === 'running' || state.status === 'awaiting_user'
+                ? { startedAt: state.startedAt, waiting: state.status === 'awaiting_user' }
+                : undefined
+            }
+            actions={
+              state.conversationId && client
+                ? {
+                    idle: !active,
+                    pin: entryId =>
+                      client.send({
+                        type: 'pins',
+                        conversationId: state.conversationId!,
+                        entryId,
+                        op: 'toggle',
+                      }),
+                    edit: (entryId, text) =>
+                      startRun({ type: 'edit', conversationId: state.conversationId!, entryId, text }),
+                    restart: entryId => startRun({ type: 'restart', conversationId: state.conversationId!, entryId }),
+                    retry: () => startRun({ type: 'retry', conversationId: state.conversationId! }),
+                  }
+                : undefined
+            }
+          />
         </>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
