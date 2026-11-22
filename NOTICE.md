@@ -15,6 +15,6 @@ The foundation, as inherited from nanobrowser, depends on and acknowledges:
 
 EA Browser additionally adopts:
 
-- OpenUI Lang and the `@openuidev/react-lang` runtime (MIT), by Thesys, https://github.com/thesysdev/openui, used for report rendering. The CLI scaffold, design-system library, and Gateway are not used.
+- The registered-component pattern published by OpenUI (MIT), by Thesys, https://github.com/thesysdev/openui, which inspired the report registry. No OpenUI runtime, wire format, CLI, design system or Gateway is used: the component set, validation gate and wire format are EA Browser's own.
 
 Original EA Browser work (Plan Mode, the evidence layer, the report registry governance, the cost estimate and audit view) is by Jahangir Iqbal. See DERIVATION.md for the full reuse map.
