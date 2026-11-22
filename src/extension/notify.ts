@@ -60,6 +60,7 @@ function onClicked(id: string): void {
   const tabId = tabOfNotification.get(id);
   const url = urlOfNotification.get(id);
   urlOfNotification.delete(id);
+  tabOfNotification.delete(id);
   clearNotification(id);
   if (url) {
     void chrome.tabs.create({ url }).catch(() => undefined);

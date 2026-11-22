@@ -474,6 +474,7 @@ export function App() {
             showEvidence={settings.evidence}
             showReport={settings.reportRegistry}
             showAudit={settings.auditView}
+            showMemory={settings.remember}
             sources={chosenSources}
           />
         </>

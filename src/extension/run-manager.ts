@@ -33,8 +33,10 @@ import {
   updateConversation,
 } from '@src/store/conversations';
 import { DEFAULT_SETTINGS, getLive, isLocalProvider, removeLive, setLive, settingsStorage } from '@src/store/settings';
-import { markMemoriesUsed, memoryStorage, relevantMemories } from '@src/store/memory';
-import { sourcesStorage } from '@src/store/sources';
+import { clearMemories, markMemoriesUsed, memoryStorage, relevantMemories } from '@src/store/memory';
+import { clearSources, sourcesStorage } from '@src/store/sources';
+import { watchersStorage } from '@src/watchers/model';
+import { clearAllWatchAlarms } from '@src/watchers/schedule';
 import { NOTE_LABEL, RunWriter } from '@src/agent/records';
 import { planRestore, RESTART_NOTE, takenOver } from '@src/agent/restore';
 import { runCompaction } from '@src/agent/compaction';
@@ -786,6 +788,12 @@ export class RunManager {
       for (const c of await listConversations()) await this.#delete(c.id, false);
       await deleteEverything();
       await clearShortcuts();
+      // The newer local stores are user data too: saved memory, watcher rules and chosen source tabs. Clear the alarms
+      // as well, or a deleted watch would keep fetching pages in the background.
+      await clearMemories();
+      await watchersStorage.set([]);
+      await sourcesStorage.set({});
+      await clearAllWatchAlarms();
       // The old conversations go first: with them still there and the upgrade record gone, a worker start in between
       // would run the move again.
       await deleteOldChats();
@@ -794,6 +802,9 @@ export class RunManager {
         'nb.providers',
         'nb.keys',
         'nb.siteRules',
+        'nb.memory',
+        'nb.watchers',
+        'nb.sources',
         UPGRADE_KEY,
         WHATS_NEW_KEY,
         RATING_KEY,
@@ -817,6 +828,7 @@ export class RunManager {
     await this.scope.release(conversationId, closeAgentTabs);
     await deleteConversation(conversationId);
     await removeLive(conversationId);
+    await clearSources(conversationId);
     for (const connection of showing) {
       if (connection.tabId !== null) await this.#subscribe(connection, connection.tabId, null);
     }
@@ -1579,8 +1591,8 @@ export class RunManager {
               responseLanguage: settings.responseLanguage,
               tools: tools.map(t => t.name),
               customInstructions: settings.customInstructions,
-              memories: memories.map(m => m.text),
-              sources: chosenSources.map((tab, i) => `[Source ${i + 1}: ${tab.title}] ${tab.url}`),
+              memories,
+              sources: chosenSources,
             }) + (plan ? `\n\n${bindingIntent(plan.steps)}` : ''),
           tools,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,

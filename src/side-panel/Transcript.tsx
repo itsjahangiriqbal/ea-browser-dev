@@ -18,6 +18,7 @@ import type { ReportPayload } from '@src/report-ui/schema';
 import { addMemory } from '@src/store/memory';
 import { saveShortcut } from '@src/store/shortcuts';
 import type { SourceTab } from '@src/store/sources';
+import { canonicalUrl } from '@src/store/sources';
 import { plain } from './Cards';
 
 const URL_RE = /(https?:\/\/[^\s<>"')\]]+)/g;
@@ -179,6 +180,7 @@ export function Transcript({
   showEvidence = true,
   showReport = true,
   showAudit = true,
+  showMemory = true,
   sources = [],
 }: {
   entries: DisplayEntry[];
@@ -192,6 +194,7 @@ export function Transcript({
   showEvidence?: boolean;
   showReport?: boolean;
   showAudit?: boolean;
+  showMemory?: boolean;
   /** Tabs the user chose as sources; only those actually read are labelled under the answer. */
   sources?: SourceTab[];
 }) {
@@ -244,6 +247,7 @@ export function Transcript({
                 showEvidence={showEvidence}
                 showReport={showReport}
                 showAudit={showAudit}
+                showMemory={showMemory}
                 sources={sources}
               />
             </li>
@@ -351,6 +355,7 @@ function ItemView({
   showEvidence,
   showReport,
   showAudit,
+  showMemory,
   sources,
 }: {
   item: Item;
@@ -365,6 +370,7 @@ function ItemView({
   showEvidence: boolean;
   showReport: boolean;
   showAudit: boolean;
+  showMemory: boolean;
   sources: SourceTab[];
 }) {
   if (item.kind === 'user')
@@ -435,6 +441,7 @@ function ItemView({
       conversationId={conversationId}
       showEvidence={showEvidence}
       showAudit={showAudit}
+      showMemory={showMemory}
       sources={sources}
     />
   );
@@ -615,6 +622,7 @@ function RunView({
   conversationId,
   showEvidence,
   showAudit,
+  showMemory,
   sources,
 }: {
   item: RunItem;
@@ -625,6 +633,7 @@ function RunView({
   conversationId?: string;
   showEvidence: boolean;
   showAudit: boolean;
+  showMemory: boolean;
   sources: SourceTab[];
 }) {
   const { replies, opened, start } = item;
@@ -637,7 +646,9 @@ function RunView({
     .map(r => r.text)
     .filter(Boolean)
     .join('\n\n');
-  const usedSources = sources.filter(source => rows.some(row => row.evidence?.url === source.url));
+  const usedSources = sources.filter(source =>
+    rows.some(row => row.evidence?.url && canonicalUrl(row.evidence.url) === canonicalUrl(source.url)),
+  );
   return (
     <div className="flex flex-col gap-2 text-sm" data-role="assistant">
       <Activity
@@ -659,7 +670,7 @@ function RunView({
           </div>
         ) : null,
       )}
-      {usedSources.length ? (
+      {showEvidence && usedSources.length ? (
         <div className="flex flex-wrap items-center gap-1" data-role="sources">
           <span className="text-xs text-nb-muted">{t('sources.used')}</span>
           {usedSources.map(source => (
@@ -678,13 +689,13 @@ function RunView({
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">
           {answer ? <CopyButton text={answer} /> : null}
-          {answer && showEvidence ? (
+          {answer && showMemory ? (
             <button
               type="button"
               className="ml-2 text-xs text-nb-muted underline transition-colors hover:text-nb-fg"
               onClick={() =>
                 void addMemory({
-                  text: answer,
+                  text: answer.replace(/\[ev:[A-Za-z0-9-]+\]/g, '').trim(),
                   source: 'saved',
                   url: rows.find(r => r.evidence?.url)?.evidence?.url,
                 })

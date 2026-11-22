@@ -54,9 +54,7 @@ export function SourcePicker({ conversationId }: { conversationId?: string }) {
             const source = toSource(tab);
             if (!source) return null;
             return (
-              <label
-                key={source.id}
-                className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 hover:bg-nb-surface">
+              <label key={source.id} className="flex min-w-0 items-center gap-2 rounded-lg p-1 hover:bg-nb-surface">
                 <input
                   type="checkbox"
                   checked={sources.some(s => s.id === source.id)}

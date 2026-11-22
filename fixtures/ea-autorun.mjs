@@ -18,8 +18,20 @@ const root = resolve(import.meta.dirname, '..');
 const argv = process.argv.slice(2);
 const option = (name, fallback) => {
   const i = argv.indexOf(name);
-  return i >= 0 ? argv[i + 1] : fallback;
+  const value = i >= 0 ? argv[i + 1] : undefined;
+  return value && !value.startsWith('--') ? value : fallback;
 };
+
+/** A bare number must not match inside a longer number ("3" must not pass on "2023"). */
+function containsValue(answer, expected) {
+  const value = String(expected).trim();
+  const lower = answer.toLowerCase();
+  if (/^[0-9.,]+$/.test(value)) {
+    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|[^0-9])${escaped}([^0-9]|$)`).test(lower);
+  }
+  return lower.includes(value.toLowerCase());
+}
 const checks = option('--checks', 'evidence,plan,report');
 const skipChecks = argv.includes('--skip-checks');
 const tasksFile = resolve(root, option('--tasks', 'fixtures/ea-tasks/tasks.json'));
@@ -58,9 +70,8 @@ if (answersFile) {
   const answers = JSON.parse(readFileSync(answersFile, 'utf8'));
   const scored = suite.tasks.map(task => {
     const answer = typeof answers[task.id] === 'string' ? answers[task.id] : '';
-    const lower = answer.toLowerCase();
-    const missing = task.expected.filter(value => !lower.includes(String(value).toLowerCase()));
-    const forbidden = (task.forbidden ?? []).filter(value => lower.includes(String(value).toLowerCase()));
+    const missing = task.expected.filter(value => !containsValue(answer, value));
+    const forbidden = (task.forbidden ?? []).filter(value => containsValue(answer, value));
     return {
       id: task.id,
       metric: task.metric,
@@ -97,4 +108,5 @@ writeFileSync(
   )}\n`,
 );
 console.log(`\nResults: ${outFile}`);
-if (!checksPassed) process.exitCode = 1;
+// A skipped check is not a failed check; only a real failure sets a non-zero exit code.
+if (checksPassed === false) process.exitCode = 1;
