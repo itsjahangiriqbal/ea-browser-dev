@@ -3,6 +3,7 @@
 // phase with its elapsed timer covers the wait, and the PlanCard mounts when the steps arrive.
 import { streamTurn } from '@src/llm';
 import type { ChatModel } from '@src/llm';
+import type { TokenUsage } from '@src/llm/stream';
 import { z } from 'zod';
 import { PLAN_SYSTEM, PLAN_TOOL } from './prompt';
 import type { PlanStep } from './types';
@@ -33,7 +34,13 @@ export function toPlanSteps(input: unknown): PlanStep[] {
  * Drafts the plan for one task. Empty when the model called no plan tool or the payload did not validate: the caller
  * retries with a note, and an aborted signal propagates so the gate can stop the run.
  */
-export async function draftPlan(options: { chat: ChatModel; task: string; signal: AbortSignal }): Promise<PlanStep[]> {
+export interface PlanDraft {
+  steps: PlanStep[];
+  /** The plan call's own usage, so the run's cost includes the approval round trip. */
+  usage: TokenUsage | null;
+}
+
+export async function draftPlan(options: { chat: ChatModel; task: string; signal: AbortSignal }): Promise<PlanDraft> {
   const result = await streamTurn({
     chat: options.chat,
     system: PLAN_SYSTEM,
@@ -44,5 +51,5 @@ export async function draftPlan(options: { chat: ChatModel; task: string; signal
   });
   if (options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
   const call = result.toolCalls.find(c => c.toolName === 'plan');
-  return toPlanSteps(call?.input);
+  return { steps: toPlanSteps(call?.input), usage: result.usage };
 }

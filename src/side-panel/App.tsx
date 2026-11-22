@@ -44,7 +44,8 @@ const NO_KEYS: Record<string, string> = {};
 /** The starters a new conversation offers when no shortcut is pinned: a short label and the text it sends. */
 const STARTERS = [
   { label: 'panel.starter.summarize', text: 'panel.starter.summarizeText' },
-  { label: 'panel.starter.news', text: 'panel.starter.newsText' },
+  { label: 'panel.starter.deadlines', text: 'panel.starter.deadlinesText' },
+  { label: 'panel.starter.details', text: 'panel.starter.detailsText' },
 ] as const;
 
 /**

@@ -1,10 +1,39 @@
 // The report renderer: draws only what the gate validated, one component at a time, inside the 300px panel. No raw
 // HTML path exists; every cell and fact is a text node.
+import { useEffect, useState } from 'react';
 import type { ReportComponent } from './schema';
 import { gateReport } from './schema';
 import { t } from '@src/ui/i18n';
 import { EvidenceChip } from '@src/side-panel/EvidenceChip';
 import type { EvidenceSummary } from '@src/evidence/schema';
+
+/** RFC-4180 style quoting, so a cell with a comma or quote cannot corrupt the sheet. */
+export function toCsv(columns: string[], rows: string[][]): string {
+  const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
+  return [columns, ...rows].map(row => row.map(cell).join(',')).join('\r\n');
+}
+
+function CopyCsv({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      className="mb-1 self-end text-xs text-nb-link underline"
+      onClick={() =>
+        void navigator.clipboard
+          ?.writeText(value)
+          .then(() => setCopied(true))
+          .catch(() => undefined)
+      }>
+      {copied ? t('msg.copied') : t('report.copyCsv')}
+    </button>
+  );
+}
 
 function Component({ c }: { c: ReportComponent }) {
   if (c.type === 'fact-list')
@@ -23,32 +52,35 @@ function Component({ c }: { c: ReportComponent }) {
     );
   if (c.type === 'table')
     return (
-      <div className="overflow-x-auto rounded-lg border border-nb-border">
-        <table className="w-full border-collapse text-xs">
-          {c.title ? (
-            <caption className="bg-nb-surface px-2 py-1 text-left text-sm font-semibold">{c.title}</caption>
-          ) : null}
-          <thead>
-            <tr>
-              {c.columns.map((col, i) => (
-                <th key={i} className="border-b border-nb-border bg-nb-surface px-2 py-1 text-left font-semibold">
-                  {col}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {c.rows.map((row, r) => (
-              <tr key={r}>
-                {row.map((cell, ci) => (
-                  <td key={ci} className="border-b border-nb-border px-2 py-1 align-top">
-                    {cell}
-                  </td>
+      <div className="flex flex-col">
+        <CopyCsv value={toCsv(c.columns, c.rows)} />
+        <div className="overflow-x-auto rounded-lg border border-nb-border">
+          <table className="w-full border-collapse text-xs">
+            {c.title ? (
+              <caption className="bg-nb-surface px-2 py-1 text-left text-sm font-semibold">{c.title}</caption>
+            ) : null}
+            <thead>
+              <tr>
+                {c.columns.map((col, i) => (
+                  <th key={i} className="border-b border-nb-border bg-nb-surface px-2 py-1 text-left font-semibold">
+                    {col}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {c.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, ci) => (
+                    <td key={ci} className="border-b border-nb-border px-2 py-1 align-top">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   if (c.type === 'steps')

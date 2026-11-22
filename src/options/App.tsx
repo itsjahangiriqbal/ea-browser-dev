@@ -37,6 +37,7 @@ export function App() {
   useLanguage();
   const settings = useStorage(settingsStorage, DEFAULT_SETTINGS);
   const [section, setSection] = useState(sectionFromHash);
+  const [search, setSearch] = useState('');
   // A link to another section of this page changes only the hash.
   useEffect(() => {
     const onHash = () => setSection(sectionFromHash());
@@ -66,7 +67,15 @@ export function App() {
           <nav
             aria-label={t('settings.title')}
             className="flex shrink-0 flex-col gap-1 sm:sticky sm:top-8 sm:w-52 sm:self-start">
-            {SECTIONS.map(s => (
+            <input
+              type="search"
+              aria-label={t('settings.search')}
+              placeholder={t('settings.search')}
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="mb-1 rounded-lg border border-nb-border bg-nb-bg px-2.5 py-1.5 text-sm focus:border-nb-accent focus:outline-none"
+            />
+            {SECTIONS.filter(s => t(s.label).toLowerCase().includes(search.trim().toLowerCase())).map(s => (
               <Fragment key={s.id}>
                 {/* Help, a link to the website's help pages in a new tab, sits above About; it is not a section. */}
                 {s.id === 'about' ? (

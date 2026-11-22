@@ -3,8 +3,23 @@
 // fallback contract (the gate returns undefined; it never throws).
 import { describe, expect, it } from 'vitest';
 import { gateReport } from '../schema';
+import { toCsv } from '../ReportView';
 
 const summary = { type: 'summary', text: 'The fee is 4,200.' };
+
+describe('CSV copy', () => {
+  it('quotes cells containing commas, quotes and newlines', () => {
+    expect(
+      toCsv(
+        ['A', 'B'],
+        [
+          ['x,y', 'he said "hi"'],
+          ['line1\nline2', 'z'],
+        ],
+      ),
+    ).toBe('"A","B"\r\n"x,y","he said ""hi"""\r\n"line1\nline2","z"');
+  });
+});
 
 describe('report gate', () => {
   it('accepts a minimal valid report', () => {

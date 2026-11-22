@@ -180,6 +180,15 @@ export function GeneralSection() {
           />
         </SettingsRow>
       </SettingsCard>
+      <SettingsCard title={t('settings.reset')} description={t('settings.resetHint')}>
+        <Button
+          type="button"
+          onClick={() => {
+            if (window.confirm(t('settings.resetConfirm'))) void settingsStorage.set(DEFAULT_SETTINGS);
+          }}>
+          {t('settings.reset')}
+        </Button>
+      </SettingsCard>
       <KeyboardShortcut />
     </div>
   );
