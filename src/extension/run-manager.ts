@@ -35,6 +35,7 @@ import {
 import { DEFAULT_SETTINGS, getLive, isLocalProvider, removeLive, setLive, settingsStorage } from '@src/store/settings';
 import { clearMemories, markMemoriesUsed, memoryStorage, relevantMemories } from '@src/store/memory';
 import { clearSources, sourcesStorage } from '@src/store/sources';
+import { readingStorage } from '@src/store/reading';
 import { watchersStorage } from '@src/watchers/model';
 import { clearAllWatchAlarms } from '@src/watchers/schedule';
 import { NOTE_LABEL, RunWriter } from '@src/agent/records';
@@ -814,6 +815,7 @@ export class RunManager {
       await clearMemories();
       await watchersStorage.set([]);
       await sourcesStorage.set({});
+      await readingStorage.set([]);
       await clearAllWatchAlarms();
       // The old conversations go first: with them still there and the upgrade record gone, a worker start in between
       // would run the move again.
@@ -826,6 +828,7 @@ export class RunManager {
         'nb.memory',
         'nb.watchers',
         'nb.sources',
+        'nb.reading',
         UPGRADE_KEY,
         WHATS_NEW_KEY,
         RATING_KEY,

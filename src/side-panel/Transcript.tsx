@@ -16,6 +16,7 @@ import { AuditView } from './AuditView';
 import { ReportView } from '@src/report-ui/ReportView';
 import type { ReportPayload } from '@src/report-ui/schema';
 import { addMemory } from '@src/store/memory';
+import { addReading } from '@src/store/reading';
 import { saveShortcut } from '@src/store/shortcuts';
 import type { EvidenceSummary } from '@src/evidence/schema';
 import type { SourceTab } from '@src/store/sources';
@@ -61,6 +62,12 @@ function LinkCard({ url, onAsk }: { url: string; onAsk?: (text: string) => void 
         <a className="text-nb-link underline" href={url} target="_blank" rel="noreferrer">
           {t('link.open')}
         </a>
+        <button
+          type="button"
+          className="text-nb-muted underline transition-colors hover:text-nb-fg"
+          onClick={() => void addReading(url, `${host}${path}`)}>
+          {t('reading.save')}
+        </button>
         <button
           type="button"
           className="text-nb-muted underline transition-colors hover:text-nb-fg"
