@@ -38,6 +38,17 @@ describe('watch cadence', () => {
     expect(merged.cadence).toBe('daily');
   });
 
+  it('repairs a rule stored without its change history or revision', () => {
+    const [merged] = mergeWatchers([{ id: 'w-1', url: 'https://example.edu', createdAt: '' }]);
+    expect(merged.changes).toEqual([]);
+    expect(merged.revision).toBe(0);
+    expect(merged.name).toBe('https://example.edu');
+  });
+
+  it('drops stored entries that are not rules', () => {
+    expect(mergeWatchers([null, 5, rule])).toHaveLength(1);
+  });
+
   it('ignores stored data that is not a rule list', () => {
     expect(mergeWatchers(undefined)).toEqual([]);
     expect(mergeWatchers('watchers')).toEqual([]);

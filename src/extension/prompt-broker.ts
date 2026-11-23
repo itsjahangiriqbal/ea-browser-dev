@@ -34,6 +34,11 @@ export class PromptBroker {
     return [...this.#open.values()].filter(w => w.prompt.conversationId === conversationId).map(w => w.prompt);
   }
 
+  /** Conversations with an open card, including restored plan approvals that have no active run. */
+  conversationsWithPrompts(): string[] {
+    return [...new Set([...this.#open.values()].map(w => w.prompt.conversationId))];
+  }
+
   /** Opens a card and waits for its answer, or until `signal` ends the wait. */
   open<T>(
     conversationId: string,

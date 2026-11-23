@@ -8,6 +8,13 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     const url = URL.createObjectURL(new Blob([message.content as string], { type: message.mimeType as string }));
     urls.add(url);
     reply({ url });
+  } else if (message.type === 'blob-bytes') {
+    const binary = atob(message.base64 as string);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: message.mimeType as string }));
+    urls.add(url);
+    reply({ url });
   } else if (message.type === 'revoke') {
     URL.revokeObjectURL(message.url as string);
     urls.delete(message.url as string);

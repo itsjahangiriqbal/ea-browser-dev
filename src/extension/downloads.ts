@@ -107,18 +107,36 @@ export async function saveText(
   saveAs = false,
 ): Promise<SavedFile> {
   const url = await blobUrl(file.content, file.mimeType);
-  naming.set(url, file.filename);
+  return finishSave(url, file.filename, saveAs);
+}
+
+/** Save binary content without passing it through a UTF-8 encoded DOMString, which corrupts every byte above 127. */
+export async function saveBytes(file: { filename: string; base64: string; mimeType: string }): Promise<SavedFile> {
+  await ensureOffscreen();
+  const answer = (await chrome.runtime.sendMessage({
+    target: 'offscreen',
+    type: 'blob-bytes',
+    base64: file.base64,
+    mimeType: file.mimeType,
+  })) as { url: string };
+  held.add(answer.url);
+  setTimeout(() => void revoke(answer.url), 10 * 60_000);
+  return finishSave(answer.url, file.filename, false);
+}
+
+async function finishSave(url: string, filename: string, saveAs: boolean): Promise<SavedFile> {
+  naming.set(url, filename);
   chrome.downloads.onDeterminingFilename.addListener(suggestName);
   try {
     const downloadId = await chrome.downloads.download({
       url,
-      filename: file.filename,
+      filename,
       conflictAction: 'uniquify',
       saveAs,
     });
     const end = await follow(downloadId);
     const [item] = await chrome.downloads.search({ id: downloadId });
-    const name = item?.filename ? item.filename.split(/[/\\]/).pop()! : file.filename;
+    const name = item?.filename ? item.filename.split(/[/\\]/).pop()! : filename;
     return { downloadId, name, ...end };
   } finally {
     stopNaming(url);

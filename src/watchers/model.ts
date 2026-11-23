@@ -52,7 +52,17 @@ export const WATCH_CHANGES_MAX = 10;
 
 /** A rule saved before scheduling existed gets the safe default; no migration of stored data is needed. */
 export function mergeWatchers(stored: unknown): WatchRule[] {
-  return Array.isArray(stored) ? stored.map(rule => ({ cadence: 'off' as const, ...rule })) : [];
+  if (!Array.isArray(stored)) return [];
+  return stored
+    .filter((rule): rule is WatchRule => !!rule && typeof rule === 'object' && typeof rule.url === 'string')
+    .map(rule => ({
+      ...rule,
+      cadence: rule.cadence ?? ('off' as const),
+      changes: Array.isArray(rule.changes) ? rule.changes : [],
+      revision: Number.isFinite(rule.revision) ? rule.revision : 0,
+      name: rule.name || rule.url,
+      createdAt: rule.createdAt || new Date(0).toISOString(),
+    }));
 }
 
 export const watchersStorage = createStorage<WatchRule[]>('nb.watchers', [], {

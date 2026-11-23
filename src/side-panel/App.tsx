@@ -53,6 +53,7 @@ const STARTERS = [
  * called before any await; the conversation's panel is already enabled on its tabs.
  */
 function showTab(tabId: number): void {
+  void chrome.sidePanel.setOptions({ tabId, path: `sidepanel.html#tab=${tabId}`, enabled: true });
   chrome.sidePanel.open({ tabId }).catch(() => undefined);
   void chrome.tabs
     .update(tabId, { active: true })

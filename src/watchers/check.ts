@@ -10,8 +10,8 @@ import { WATCH_CHANGES_MAX, WATCH_TEXT_MAX, watchersStorage, watchConversationId
 /** HTML to text: scripts and styles out, tags out, the common entities decoded, whitespace collapsed. */
 export function htmlToText(html: string): string {
   return html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?(?:<\/script>|$)/gi, ' ')
+    .replace(/<style[\s\S]*?(?:<\/style>|$)/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
@@ -62,7 +62,11 @@ export interface WatchCheckResult {
 /** Checks one watcher once. Never throws: a failed check is a reported result, not a crashed run. */
 export async function checkWatch(rule: WatchRule, now = new Date()): Promise<WatchCheckResult> {
   try {
-    const response = await fetch(rule.url, { cache: 'no-store' });
+    const response = await fetch(rule.url, {
+      cache: 'no-store',
+      // A page that accepts a connection but never answers must not keep the worker alive forever.
+      signal: AbortSignal.timeout(15_000),
+    });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const text = htmlToText(await response.text());
     const hash = textHash(text);

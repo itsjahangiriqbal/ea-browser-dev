@@ -67,14 +67,11 @@ export class PanelClient {
   }
 }
 
-/** The tab this panel belongs to: the active tab of its window when the panel loads. */
+/** The tab this panel belongs to. The opener writes it in the URL: the active tab can still be the old one when a
+ * panel opened on another tab loads. */
 export async function panelTabId(): Promise<number> {
-  // Unattended checks open the panel page in a tab of its own and name the tab it stands for. Only autorun builds read
-  // this; a normal build takes nothing from the address.
-  if (import.meta.env.WXT_AUTORUN_URL) {
-    const named = /[#&]tab=(\d+)/.exec(location.hash)?.[1];
-    if (named) return Number(named);
-  }
+  const named = /[#&]tab=(\d+)/.exec(location.hash)?.[1];
+  if (named) return Number(named);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) throw new Error('The panel has no tab');
   return tab.id;

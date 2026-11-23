@@ -114,9 +114,16 @@ function Component({ c }: { c: ReportComponent }) {
             <button
               key={i}
               type="button"
+              title={o.send}
               className="rounded-lg border border-nb-accent/60 bg-nb-bg px-2.5 py-1 text-left text-sm text-nb-fg transition-colors hover:bg-nb-surface"
-              onClick={() => window.dispatchEvent(new CustomEvent('nb-send', { detail: o.send }))}>
-              {o.label}
+              onClick={() => {
+                // The hidden `send` text comes from the model, which may have read a hostile page. Never dispatch it
+                // as a user instruction until the user has seen exactly what will be sent.
+                if (window.confirm(t('report.choicesConfirm', { send: o.send })))
+                  window.dispatchEvent(new CustomEvent('nb-send', { detail: o.send }));
+              }}>
+              <span>{o.label}</span>
+              <span className="block max-w-52 truncate text-[10px] text-nb-muted">{o.send}</span>
             </button>
           ))}
         </div>
