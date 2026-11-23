@@ -104,7 +104,7 @@ defineCheck({
       const download = canSeeDownloads
         ? await until(
             async () =>
-              (await chrome.downloads.search({ filenameRegex: 'nanobrowser-v0.2-conversations-' })).find(
+              (await chrome.downloads.search({ filenameRegex: 'ea-browser-v0.2-conversations-' })).find(
                 d => new Date(d.startTime).getTime() >= exportStarted - 1000,
               ),
             d => !!d,
@@ -144,8 +144,32 @@ defineCheck({
         gone.length === 0 &&
         !dataAfter.includes('Legacy conversations (v0.2)');
       if (!ok) {
+        const checks = {
+          secondRunChangedNothing,
+          oldLeft: oldLeft.length === 0,
+          chatsLeft: chatsLeft.includes(OLD_CHATS_KEY),
+          record: record?.favorites === 3 && record.blockedSites === 3,
+          shortcuts: shortcuts.includes('daily-news-digest'),
+          cardText:
+            !!card?.body?.includes('Your saved prompts are already there') &&
+            !!card?.body?.includes('Legacy conversations are not supported'),
+          cardNoSites: !card?.body?.includes('sites'),
+          permissions: !!card?.body?.includes('Additional browser permissions') === !allAllowed,
+          cardNoStarter: !card?.body?.includes(STARTER),
+          closedNoCard: !closed?.body?.includes(CARD),
+          closedStarter: !!closed?.body?.includes(STARTER),
+          dismissed,
+          dataCount: !!data.body?.includes('2 conversations'),
+          download: !!download || !canSeeDownloads,
+          gone: gone.length === 0,
+          dataAfter: !dataAfter.includes('Legacy conversations (v0.2)'),
+        };
+        const failed = Object.entries(checks)
+          .filter(([, value]) => value === false)
+          .map(([name]) => name);
         throw new Error(
           JSON.stringify({
+            failed,
             secondRunChangedNothing,
             oldLeft,
             chatsLeft,

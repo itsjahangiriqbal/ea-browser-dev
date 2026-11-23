@@ -3,6 +3,7 @@
 import type { MessageKey } from './i18n';
 
 export const WHATS_NEW: Record<string, MessageKey[]> = {
+  '0.1': ['whatsNew.v03.layer', 'whatsNew.v03.agent', 'whatsNew.v03.shortcuts'],
   '0.3': ['whatsNew.v03.layer', 'whatsNew.v03.agent', 'whatsNew.v03.shortcuts'],
 };
 

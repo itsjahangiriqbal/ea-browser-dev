@@ -16,6 +16,10 @@ export function ratioFor(window: number): number {
 
 /** Past this the request cannot be sent: the window less the output limit counted (at most a quarter). */
 export function hardLimit(profile: ModelProfile, window = profile.contextWindow): number {
+  // Small local models often report just enough room for the system prompt and tools. Reserving a quarter for output
+  // there would refuse every request before the provider is asked; let the full reported window through and rely on
+  // the normal overflow recovery if the provider disagrees.
+  if (window < 16_384) return window;
   return window - Math.min(requestOutputLimit(profile), Math.floor(window / 4));
 }
 

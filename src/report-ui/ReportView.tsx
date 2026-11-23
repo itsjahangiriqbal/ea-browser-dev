@@ -35,6 +35,50 @@ function CopyCsv({ value }: { value: string }) {
   );
 }
 
+/** A choice button reveals the exact text it would send, then asks once. No native dialog: it cannot be automated or
+ * dismissed accessibly, and a hidden `send` string must not become a user instruction on a single click. */
+function Choices({ c }: { c: Extract<ReportComponent, { type: 'choices' }> }) {
+  const [confirming, setConfirming] = useState<number | null>(null);
+  return (
+    <div className="flex flex-col gap-1" data-role="choices">
+      <p className="text-sm">{c.question}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {c.options.map((o, i) => (
+          <button
+            key={i}
+            type="button"
+            title={o.send}
+            className="rounded-lg border border-nb-accent/60 bg-nb-bg px-2.5 py-1 text-left text-sm text-nb-fg transition-colors hover:bg-nb-surface"
+            onClick={() => setConfirming(i)}>
+            <span>{o.label}</span>
+            <span className="block max-w-52 truncate text-[10px] text-nb-muted">{o.send}</span>
+          </button>
+        ))}
+      </div>
+      {confirming !== null ? (
+        <div
+          role="group"
+          aria-label={t('report.choicesAsk')}
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-nb-border bg-nb-surface px-2 py-1 text-xs">
+          <span className="break-words text-nb-muted">{c.options[confirming].send}</span>
+          <button
+            type="button"
+            className="text-nb-link underline"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('nb-send', { detail: c.options[confirming].send }));
+              setConfirming(null);
+            }}>
+            {t('report.choicesSend')}
+          </button>
+          <button type="button" className="text-nb-muted underline" onClick={() => setConfirming(null)}>
+            {t('report.choicesCancel')}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function Component({ c }: { c: ReportComponent }) {
   if (c.type === 'fact-list')
     return (
@@ -105,30 +149,7 @@ function Component({ c }: { c: ReportComponent }) {
         </ol>
       </div>
     );
-  if (c.type === 'choices')
-    return (
-      <div className="flex flex-col gap-1">
-        <p className="text-sm">{c.question}</p>
-        <div className="flex flex-wrap gap-1.5">
-          {c.options.map((o, i) => (
-            <button
-              key={i}
-              type="button"
-              title={o.send}
-              className="rounded-lg border border-nb-accent/60 bg-nb-bg px-2.5 py-1 text-left text-sm text-nb-fg transition-colors hover:bg-nb-surface"
-              onClick={() => {
-                // The hidden `send` text comes from the model, which may have read a hostile page. Never dispatch it
-                // as a user instruction until the user has seen exactly what will be sent.
-                if (window.confirm(t('report.choicesConfirm', { send: o.send })))
-                  window.dispatchEvent(new CustomEvent('nb-send', { detail: o.send }));
-              }}>
-              <span>{o.label}</span>
-              <span className="block max-w-52 truncate text-[10px] text-nb-muted">{o.send}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    );
+  if (c.type === 'choices') return <Choices c={c} />;
   return <p className="whitespace-pre-wrap">{c.text}</p>;
 }
 
