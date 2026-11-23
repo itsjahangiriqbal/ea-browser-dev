@@ -723,6 +723,15 @@ export class AgentLoop {
     this.#doneRefusals = 0;
     const lost = unverifiedLines(this.#debt);
     if (lost.length) summary = `${summary}\n\n${lost.map(l => `- ${l}`).join('\n')}`;
+    // A code-computed self-check: the guard signals already exist, so state them plainly instead of adding a critic
+    // model call. It never blocks an honest partial answer.
+    const checks: string[] = [];
+    if (open.length) checks.push(`${open.length} action(s) still need checking`);
+    const unverifiable = this.#debt.filter(d => d.state === 'unverifiable').length;
+    if (unverifiable) checks.push(`${unverifiable} result(s) could not be verified`);
+    if (this.guards.state.errorsInRow)
+      checks.push(`${this.guards.state.errorsInRow} call(s) failed just before this answer`);
+    if (checks.length) summary = `${summary}\n\n[EA Browser note: ${checks.join('; ')}.]`;
     // M4: a structured report rides with done when the model provides one; the gate validates it, and an invalid or
     // oversized payload is dropped here (the summary remains the answer, which is the fallback that never breaks).
     const report = gateReport(args.report);
@@ -830,6 +839,11 @@ export class AgentLoop {
         const check = await this.prepareNextTurn(request);
         if (check.stop) return this.#end({ status: 'failed', outcome: 'failed', reason: check.stop, cause: 'context' });
         this.#turns++;
+        // One warning before the cap, so the model can wrap up while it still has room to answer.
+        if (this.#turns === Math.max(1, Math.floor(this.options.turnCap * 0.8)))
+          await this.writer.appNote(
+            `${this.options.turnCap - this.#turns} turns left. Finish with done, or hand the remaining work to the user.`,
+          );
         emit({ type: 'turn_start', turn: this.#turns });
         const sent = check.request ?? request;
         const reply = await this.#stream(sent);
