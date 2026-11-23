@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APICallError, RetryError } from 'ai';
-import { isRetryable, retryAfterMs, unwrapError } from '../errors';
+import { isOriginRefused, isRetryable, retryAfterMs, unwrapError } from '../errors';
 import { isContextOverflow, isSilentOverflow } from '../overflow';
 
 const err = (status: number, body = '') =>
@@ -19,6 +19,12 @@ describe('errors', () => {
     expect(isRetryable(err(401))).toBe(false);
     expect(isRetryable(new TypeError('Failed to fetch'))).toBe(true);
     expect(isRetryable(Object.assign(new Error('a'), { name: 'AbortError' }))).toBe(false);
+  });
+
+  it('a 403 with a provider body is a real refusal, not a browser origin problem', () => {
+    expect(isOriginRefused(err(403, '{"error":"invalid key"}'))).toBe(false);
+    expect(isOriginRefused(err(403, '  '))).toBe(true);
+    expect(isOriginRefused(new TypeError('Failed to fetch'))).toBe(true);
   });
 
   it('reads Retry-After as seconds, a date, or retry-after-ms', () => {

@@ -2,6 +2,7 @@
 // Each write is awaited until its transaction completes, so an entry the caller was told about is on disk (the intent
 // record before a mutation relies on this).
 import { db } from './db';
+import { EMPTY_GUARDS, ZERO_USAGE } from './types';
 import type { Conversation, Entry, EntryBody, PermissionMode, RunRecord, StoredBlob } from './types';
 
 export const TITLE_LENGTH = 60;
@@ -32,6 +33,29 @@ function current(record: Conversation): Conversation {
   return copy;
 }
 
+/** One bad record from an older or interrupted write must not break History or worker restore for all the others. */
+function safeConversation(record: Conversation): Conversation {
+  const base = current(record);
+  return {
+    ...base,
+    title: typeof base.title === 'string' ? base.title : '',
+    tabs: Array.isArray(base.tabs) ? base.tabs : [],
+    leafId: base.leafId ?? null,
+    pins: Array.isArray(base.pins) ? base.pins : [],
+  };
+}
+
+function safeRun(record: RunRecord): RunRecord {
+  return {
+    ...record,
+    steering: Array.isArray(record.steering) ? record.steering : [],
+    debt: Array.isArray(record.debt) ? record.debt : [],
+    tabs: Array.isArray(record.tabs) ? record.tabs : [],
+    usage: record.usage ?? ZERO_USAGE,
+    guards: record.guards ?? EMPTY_GUARDS,
+  };
+}
+
 export async function createConversation(init: {
   mode: PermissionMode;
   title?: string;
@@ -53,14 +77,18 @@ export async function createConversation(init: {
 }
 
 export async function getConversation(id: string): Promise<Conversation | undefined> {
-  return (await db()).get('conversations', id);
+  const conversation = await (await db()).get('conversations', id);
+  return conversation ? safeConversation(conversation) : undefined;
 }
 
 /** Newest first. A query matches the title, case-insensitively. */
 export async function listConversations(query?: string): Promise<Conversation[]> {
   const all = await (await db()).getAllFromIndex('conversations', 'updatedAt');
   const q = query?.trim().toLowerCase();
-  return all.reverse().filter(c => !q || c.title.toLowerCase().includes(q));
+  return all
+    .reverse()
+    .map(safeConversation)
+    .filter(c => !q || c.title.toLowerCase().includes(q));
 }
 
 export async function updateConversation(
@@ -159,7 +187,8 @@ export async function setLeaf(conversationId: string, leafId: string | null): Pr
 }
 
 export async function getRun(conversationId: string): Promise<RunRecord | undefined> {
-  return (await db()).get('runs', conversationId);
+  const run = await (await db()).get('runs', conversationId);
+  return run ? safeRun(run) : undefined;
 }
 
 export async function putRun(run: RunRecord): Promise<void> {
@@ -167,11 +196,24 @@ export async function putRun(run: RunRecord): Promise<void> {
 }
 
 export async function listRuns(): Promise<RunRecord[]> {
-  return (await db()).getAll('runs');
+  return (await db()).getAll('runs').then(runs => runs.map(safeRun));
 }
 
+/** Screenshots and captures are bounded per conversation so a busy session cannot exhaust the quota. */
+export const BLOBS_PER_CONVERSATION_MAX = 50;
+
 export async function putBlob(blob: StoredBlob): Promise<void> {
-  await (await db()).put('blobs', blob);
+  const database = await db();
+  await database.put('blobs', blob);
+  const all = await listBlobs(blob.conversationId);
+  if (all.length > BLOBS_PER_CONVERSATION_MAX) {
+    const oldest = all
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .slice(0, all.length - BLOBS_PER_CONVERSATION_MAX);
+    const tx = database.transaction('blobs', 'readwrite');
+    for (const item of oldest) await tx.store.delete(item.id);
+    await tx.done;
+  }
 }
 
 export async function getBlob(id: string): Promise<StoredBlob | undefined> {

@@ -51,10 +51,16 @@ export interface SavedFile {
 /** Waits for a download to complete or be interrupted. */
 function follow(downloadId: number): Promise<{ state: 'complete' | 'interrupted'; error?: string }> {
   return new Promise(resolve => {
+    let settled = false;
     const done = (state: 'complete' | 'interrupted', error?: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       chrome.downloads.onChanged.removeListener(listener);
       resolve({ state, ...(error ? { error } : {}) });
     };
+    // A paused or stuck item must not hold the run open forever.
+    const timer = setTimeout(() => done('interrupted', 'The download did not finish in time.'), 60_000);
     const listener = (delta: chrome.downloads.DownloadDelta) => {
       if (delta.id !== downloadId || !delta.state?.current) return;
       if (delta.state.current === 'complete') done('complete');

@@ -28,6 +28,42 @@ afterEach(async () => {
   globalThis.indexedDB = new IDBFactory();
 });
 
+describe('stored record repair', () => {
+  it('a conversation without a title or tabs cannot break History', async () => {
+    const c = await createConversation({ mode: 'ask' });
+    const database = await (await import('../db')).db();
+    const broken = await database.get('conversations', c.id);
+    await database.put('conversations', { ...broken, title: undefined, tabs: undefined } as unknown as NonNullable<
+      typeof broken
+    >);
+    expect((await getConversation(c.id))?.title).toBe('');
+    expect((await listConversations())[0]?.tabs).toEqual([]);
+  });
+
+  it('a run missing its steering array cannot break worker restore', async () => {
+    const c = await createConversation({ mode: 'ask' });
+    await putRun({
+      conversationId: c.id,
+      runId: 'r',
+      leafEntryId: null,
+      status: 'running',
+      steering: [],
+      turns: 0,
+      usage: ZERO_USAGE,
+      debt: [],
+      guards: EMPTY_GUARDS,
+      tabs: [],
+      startedAt: '',
+      updatedAt: '',
+    });
+    const database = await (await import('../db')).db();
+    const stored = await database.get('runs', c.id);
+    await database.put('runs', { ...stored, steering: undefined } as unknown as NonNullable<typeof stored>);
+    expect((await getRun(c.id))?.steering).toEqual([]);
+    expect((await listRuns())[0]?.steering).toEqual([]);
+  });
+});
+
 describe('conversations', () => {
   it('appends entries as a tree and reads the active branch', async () => {
     const c = await createConversation({ mode: 'ask' });

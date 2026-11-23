@@ -128,6 +128,7 @@ export class RunManager {
     this.scope = new TabScope({
       blocked: () => this.permissions.blockedSites(),
       changed: (conversationId, added, removed) => void this.#scopeChanged(conversationId, added, removed),
+      busy: id => this.#starting.has(id) || this.#runs.has(id) || this.broker.promptsOf(id).length > 0,
     });
     this.border = new PageBorder({
       conversationOf: tabId => this.scope.conversationOf(tabId),

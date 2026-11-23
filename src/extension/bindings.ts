@@ -46,6 +46,8 @@ export interface ScopeHooks {
    * added or removed when a tab's title, address or icon changed.
    */
   changed(conversationId: string, added: number[], removed: number[]): void;
+  /** True while a run or a pending card owns this conversation; a drag must not steal its tab. */
+  busy?(conversationId: string): boolean;
 }
 
 export class TabScope {
@@ -296,6 +298,12 @@ export class TabScope {
     const state = await load();
     const owner = state.tabs[tabId]?.conversationId;
     const joined = Object.entries(state.groups).find(([, g]) => g.groupId === groupId)?.[0];
+    // @-sharing checks run ownership before moving a tab; a drag bypasses that path. Refuse it the same way: a tab an
+    // agent is driving cannot be moved into another conversation's group mid-run.
+    if (owner && owner !== joined && this.hooks.busy?.(owner)) {
+      await chrome.tabs.ungroup(tabId).catch(() => undefined);
+      return;
+    }
     if (owner && owner !== joined) await this.remove(owner, tabId, { ungroup: false, keepPanel: !!joined });
     if (joined && owner !== joined) {
       const result = await this.add(joined, tabId, 'user', { move: true });
