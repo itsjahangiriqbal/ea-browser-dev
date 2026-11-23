@@ -2,6 +2,7 @@
 // of its stream, an intent record before each tool runs (awaited until its transaction completes, so a mutation is
 // never dispatched before its intent is on disk), the tool result when it returns, with the layer's structured result
 // beside the text the model saw.
+import { redactArgs } from '@src/browser-control';
 import type { Result } from '@src/browser-control';
 import type { EvidenceSummary } from '@src/evidence/schema';
 import { appendEntry, getRun, putRun } from '@src/store/conversations';
@@ -100,7 +101,8 @@ export class RunWriter {
 
   /** Written, and awaited, before the call runs. */
   intent(toolCallId: string, tool: string, args: unknown): Promise<EntryOf<'intent'>> {
-    return appendEntry(this.conversationId, { type: 'intent', toolCallId, tool, args });
+    // Durable records outlive the run and are included in exports; never keep a typed or set value verbatim.
+    return appendEntry(this.conversationId, { type: 'intent', toolCallId, tool, args: redactArgs(tool, args) });
   }
 
   toolResult(

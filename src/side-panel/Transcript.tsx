@@ -10,7 +10,7 @@ import { AttachmentChips } from './Composer';
 import { t, useLanguage } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import en from '@src/ui/locales/en.json';
-import { Markdown } from './Markdown';
+import { Markdown, safeUrl } from './Markdown';
 import { EvidenceChip } from './EvidenceChip';
 import { AuditView } from './AuditView';
 import { ReportView } from '@src/report-ui/ReportView';
@@ -30,6 +30,15 @@ function hostOf(url: string): string {
     return new URL(url).host;
   } catch {
     return url;
+  }
+}
+
+/** A page can put a malformed escape in a URL; that must not crash the whole transcript. */
+function safeDecode(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
   }
 }
 
@@ -56,7 +65,7 @@ function LinkCard({ url, onAsk }: { url: string; onAsk?: (text: string) => void 
           {host.charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 truncate text-xs font-medium">{host}</span>
-        <span className="min-w-0 truncate text-[11px] text-nb-muted">{decodeURIComponent(path)}</span>
+        <span className="min-w-0 truncate text-[11px] text-nb-muted">{safeDecode(path)}</span>
       </div>
       <div className="flex items-center gap-2 text-[11px]">
         <a className="text-nb-link underline" href={url} target="_blank" rel="noreferrer">
@@ -719,16 +728,18 @@ function RunView({
               .map(source => `[Source ${sources.indexOf(source) + 1}: ${source.title}] ${source.url}`)
               .join('\n')}
           />
-          {usedSources.map(source => (
-            <a
-              key={source.id}
-              href={source.url}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full border border-nb-border bg-nb-surface px-1.5 py-px text-[11px] text-nb-link">
-              [Source {sources.indexOf(source) + 1}: {plain(source.title)}]
-            </a>
-          ))}
+          {usedSources.map(source =>
+            !safeUrl(source.url) ? null : (
+              <a
+                key={source.id}
+                href={safeUrl(source.url)}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full border border-nb-border bg-nb-surface px-1.5 py-px text-[11px] text-nb-link">
+                [Source {sources.indexOf(source) + 1}: {plain(source.title)}]
+              </a>
+            ),
+          )}
         </div>
       ) : null}
       {/* Model, tokens and cost stay in the conversation's record and are not shown for now. */}

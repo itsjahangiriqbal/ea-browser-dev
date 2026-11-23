@@ -67,7 +67,9 @@ function onClicked(id: string): void {
     return;
   }
   if (tabId === undefined) return;
-  // A click is a user gesture: the panel may open here (it is not known whether Chrome accepts it).
+  // A click is a user gesture: name the tab in the panel URL before opening, or a panel on the previously active tab
+  // can bind to the wrong conversation.
+  void chrome.sidePanel.setOptions({ tabId, path: `sidepanel.html#tab=${tabId}`, enabled: true });
   chrome.sidePanel.open({ tabId }).catch(() => undefined);
   void chrome.tabs.update(tabId, { active: true }).then(tab => {
     if (tab?.windowId !== undefined) void chrome.windows.update(tab.windowId, { focused: true });

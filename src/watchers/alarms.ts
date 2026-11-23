@@ -16,6 +16,6 @@ async function onAlarm(alarm: chrome.alarms.Alarm): Promise<void> {
 
 if (globalThis.chrome?.alarms) {
   chrome.alarms.onAlarm.addListener(alarm => {
-    void onAlarm(alarm);
+    void onAlarm(alarm).catch(() => undefined);
   });
 }

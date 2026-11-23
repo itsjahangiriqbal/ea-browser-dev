@@ -546,6 +546,7 @@
   "report.fallback": "报告无法显示；上方回答即完整结果。",
   "report.sources": "来源：",
   "report.copyCsv": "复制为 CSV",
+  "report.choicesConfirm": "把这段作为你的消息发送吗？\n\n{send}",
   "settings.search": "搜索设置",
   "settings.reset": "恢复默认设置",
   "settings.resetHint": "把所有开关恢复为正常值。不会更改你的模型、密钥和对话。",

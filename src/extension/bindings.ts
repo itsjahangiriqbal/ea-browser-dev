@@ -240,10 +240,15 @@ export class TabScope {
   async watching(conversationId: string): Promise<boolean> {
     const tabs = await this.tabsOf(conversationId);
     if (!tabs.length) return false;
-    const first = await chrome.tabs.get(tabs[0]).catch(() => null);
-    if (!first) return false;
-    const [active] = await chrome.tabs.query({ active: true, windowId: first.windowId });
-    return active?.id !== undefined && tabs.includes(active.id);
+    // A conversation can span windows (a tab move can fail). Check the active tab in every window it touches, not
+    // just the first tab's window, or a run in view is mistaken for one that needs attention.
+    const details = await Promise.all(tabs.map(id => chrome.tabs.get(id).catch(() => null)));
+    const windows = new Set(details.filter(tab => !!tab).map(tab => tab!.windowId));
+    for (const windowId of windows) {
+      const [active] = await chrome.tabs.query({ active: true, windowId });
+      if (active?.id !== undefined && tabs.includes(active.id)) return true;
+    }
+    return false;
   }
 
   /** A page opened a tab from a background tab and Chrome brought it forward: the user's tab goes back on top. */

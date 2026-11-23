@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { EvidenceSummary } from '@src/evidence/schema';
 import { t } from '@src/ui/i18n';
+import { safeUrl } from './Markdown';
 
 function hostOf(url?: string): string {
   if (!url) return '';
@@ -55,10 +56,10 @@ export function EvidenceChip({ evidence }: { evidence?: EvidenceSummary }) {
           {evidence.excerpt ? (
             <span className="max-h-24 overflow-auto whitespace-pre-wrap">{evidence.excerpt}</span>
           ) : null}
-          {evidence.url ? (
+          {evidence.url && safeUrl(evidence.url) ? (
             <a
               className="break-all text-nb-link underline"
-              href={evidence.url}
+              href={safeUrl(evidence.url)}
               target="_blank"
               rel="noreferrer"
               onClick={e => e.stopPropagation()}>

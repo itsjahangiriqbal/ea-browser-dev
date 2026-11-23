@@ -205,7 +205,9 @@ export async function confirmGate(ctx: ToolContext, input: GateInput): Promise<G
     if (decision.decision === 'run') {
       return { category, confirmedByUser: false, prompted: false, reason, basis, allowedBy: decision.by ?? 'auto' };
     }
-    canRemember = decision.canRemember;
+    // A remembered site rule is one global allowance. Only a submit confirmation may create it: remembering a delete
+    // or an upload would silently allow every future delete/upload on that host, even in Ask mode.
+    canRemember = category === 'submit' && decision.canRemember;
   } else {
     const needed = policy === 'always' || (policy === 'sensitive' && category !== undefined);
     if (!needed) return { category, confirmedByUser: false, prompted: false, reason, basis };

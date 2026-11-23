@@ -179,8 +179,12 @@ export async function streamTurn(request: TurnRequest): Promise<TurnResult> {
   if (!maxConcurrent) return streamTurnNow(request);
   try {
     return await withSlot(`${kind} ${baseUrl ?? ''}`, maxConcurrent, () => streamTurnNow(request), request.signal);
-  } catch {
-    return { text: '', toolCalls: [], finish: 'aborted', usage: null, durationMs: 0, attempts: 0 };
+  } catch (error) {
+    // Only a cancellation of the queued slot means "user stopped". A real provider or storage failure must reach
+    // the run as an error, or the user is told they stopped a run they never touched.
+    if ((error as { name?: string })?.name === 'AbortError' || request.signal?.aborted)
+      return { text: '', toolCalls: [], finish: 'aborted', usage: null, durationMs: 0, attempts: 0 };
+    throw error;
   }
 }
 

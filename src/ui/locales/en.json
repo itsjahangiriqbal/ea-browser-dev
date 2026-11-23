@@ -546,6 +546,7 @@
   "report.fallback": "The report could not be shown; the answer above is the full result.",
   "report.sources": "Sources:",
   "report.copyCsv": "Copy as CSV",
+  "report.choicesConfirm": "Send this as your message?\n\n{send}",
   "settings.search": "Search settings",
   "settings.reset": "Restore default settings",
   "settings.resetHint": "Puts the switches back to their normal values. Your models, keys and conversations are not changed.",

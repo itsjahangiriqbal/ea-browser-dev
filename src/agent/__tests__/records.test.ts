@@ -13,6 +13,17 @@ afterEach(async () => {
 });
 
 describe('run records', () => {
+  it('does not persist typed values in the durable intent record', async () => {
+    const c = await createConversation({ mode: 'ask' });
+    const w = new RunWriter(c.id, 'r1');
+    await w.intent('t1', 'type', { target: { ref: 'a1' }, text: 'my-secret-code' });
+    await w.intent('t2', 'click', { target: { ref: 'a2' } });
+    const branch = await activeBranch(c.id);
+    const intents = branch.filter(e => e.type === 'intent') as Array<{ args: { text?: string } }>;
+    expect(intents[0].args.text).not.toContain('my-secret-code');
+    expect(intents[1].args.text).toBeUndefined();
+  });
+
   it('writes every entry type in order, the intent before the result', async () => {
     const c = await createConversation({ mode: 'ask' });
     const w = new RunWriter(c.id, 'r1');

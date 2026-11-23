@@ -34,8 +34,11 @@ export function createStorage<D>(
       const previous = cache ?? (await get());
       const next =
         typeof value === 'function' ? await (value as (previous: D) => D | Promise<D>)(previous) : (value as D);
+      const area = chromeStorage();
+      if (!area && globalThis.chrome) throw new Error('Browser storage is unavailable; the change was not saved.');
+      // No chrome object at all is a plain test/SSR environment, where the in-memory cache is the whole store.
+      if (area) await area.set({ [key]: next });
       cache = next;
-      await chromeStorage()?.set({ [key]: next });
       emit();
     },
     getSnapshot: () => cache,

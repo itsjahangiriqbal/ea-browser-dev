@@ -837,7 +837,7 @@ export class AgentLoop {
         if (reply === 'aborted') return this.#end({ status: 'stopped' });
         // A server that reports more input than the window truncated the request silently: the reply was written from a
         // cut context, so none of its calls runs.
-        const silent = !reply.error && !!reply.usage && reply.usage.input > this.options.model.profile.contextWindow;
+        const silent = !reply.error && !!reply.usage && reply.usage.input > this.window;
         if (reply.error?.overflow || silent) {
           for (const c of reply.toolCalls) {
             await this.#record({
@@ -1067,7 +1067,18 @@ export class AgentLoop {
         )
           j++;
         const group = runnable.slice(i, j);
-        const results = await Promise.all(group.map(c => this.#execute(c)));
+        // One failed read must not throw away its siblings or leave their tool calls without a result in history.
+        const settled = await Promise.allSettled(group.map(c => this.#execute(c)));
+        const results: CallOutcome[] = settled.map((entry, index) => {
+          if (entry.status === 'fulfilled') return entry.value;
+          const call = group[index];
+          return {
+            call,
+            kind: kindOf(call.toolName, (call.input ?? {}) as Record<string, unknown>),
+            text: `error LOCAL (nothing dispatched)\n${String((entry.reason as Error)?.message ?? entry.reason)}`,
+            isError: true,
+          };
+        });
         for (const o of results) {
           outcomes.push(o);
           await this.#record(o);

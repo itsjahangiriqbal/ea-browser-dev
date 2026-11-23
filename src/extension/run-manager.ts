@@ -62,7 +62,7 @@ import { Permissions } from './permissions';
 import { PromptBroker } from './prompt-broker';
 import { notifyFinished, notifyNeeds } from './notify';
 import { thumbnail } from './thumbnail';
-import { isNumberedCopy, saveText } from './downloads';
+import { isNumberedCopy, saveBytes, saveText } from './downloads';
 import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
@@ -103,6 +103,8 @@ export class RunManager {
   readonly permissions = new Permissions();
   readonly broker: PromptBroker;
   #runs = new Map<string, ActiveRun>();
+  /** Reserved synchronously at launch so two panels cannot start two runs in one conversation. */
+  #starting = new Set<string>();
   #sessions = new Map<string, Session>();
   /** The mode of a conversation with a run, read by the page header each turn (the user may change it). */
   #modes = new Map<string, Conversation['mode']>();
@@ -164,6 +166,14 @@ export class RunManager {
   /** The scope changed: the panels get the new list, and a session in a run gains or loses the tab. */
   async #scopeChanged(conversationId: string, added: number[], removed: number[]): Promise<void> {
     void this.border.tabsChanged(added, removed).catch(() => undefined);
+    // A run whose last tab was closed or unshared would keep calling a dead debugger session and burning turns.
+    if (removed.length && this.#runs.has(conversationId)) {
+      const remaining = await this.scope.scopeTabs(conversationId);
+      if (!remaining.length) {
+        this.#stop(conversationId);
+        void this.#notice(conversationId, 'The tab this task was using was closed, so the task stopped.', 'warn');
+      }
+    }
     const session = this.#sessions.get(conversationId);
     if (session) {
       for (const tabId of added) if (!session.hasTab(tabId)) await session.share(tabId).catch(() => undefined);
@@ -547,6 +557,8 @@ export class RunManager {
         return;
       case 'stop-all':
         for (const id of [...this.#runs.keys()]) this.#stop(id);
+        // A restored plan card has no ActiveRun, so it is not in #runs; withdraw its prompt as well.
+        for (const id of this.broker.conversationsWithPrompts()) this.broker.withdrawAll(id);
         return;
       case 'queue': {
         const queue = this.#queues.get(command.conversationId) ?? [];
@@ -654,6 +666,10 @@ export class RunManager {
         return;
       case 'unshare-tab':
         await this.scope.remove(command.conversationId, command.tabId);
+        // Removing a tab disables its panel. If that is the tab the user is looking at, bring the panel straight back
+        // on the conversation that tab now belongs to (or an empty chat), rather than leaving them with no panel.
+        if (connection.tabId === command.tabId)
+          await this.#subscribe(connection, command.tabId, await this.scope.conversationOf(command.tabId));
         return;
       case 'open': {
         // A conversation with tabs of its own is shown there: the panel brings its first tab to the front, and a panel
@@ -752,6 +768,10 @@ export class RunManager {
       for (const event of missed) connection.sink(event);
       const streaming = this.journal.streaming(conversationId);
       if (streaming) this.journal.direct(conversationId, connection.sink, { type: 'message_update', ...streaming });
+      // A reconnecting panel still needs its queued messages and pending selections; the early return used to drop
+      // them, so they stayed stuck in the record after a worker restart.
+      this.#deliverSelections(connection, tabId);
+      this.#handBack(conversationId, connection);
       return;
     }
     this.journal.direct(conversationId, connection.sink, { type: 'bound', conversationId });
@@ -1207,13 +1227,11 @@ export class RunManager {
   /** C7: the full page, captured through the layer's own full-page path, saved to Downloads when allowed. */
   async #capturePage(connection: PanelConnection, tabId: number, conversationId: string | null): Promise<void> {
     const say = (message: string) => this.journal.direct(conversationId, connection.sink, { type: 'error', message });
-    this.journal.direct(conversationId ?? null, connection.sink, { type: 'error', message: '[capture] handler ran' });
     const owner = await this.scope.conversationOf(tabId);
     if ((owner && this.#runs.has(owner)) || (conversationId && this.#runs.has(conversationId))) {
       return say('The agent is working in this tab. Stop it first, or wait until it finishes.');
     }
     const controller = await controllerReady;
-    console.log('[capture] stage: controller ready');
     await this.permissions.ready();
     const session = createAgentSession(controller, {
       urlPolicy: { allow: [], deny: [], blocked: this.permissions.blockedSites() },
@@ -1221,12 +1239,9 @@ export class RunManager {
     let result;
     try {
       session.shareTab(tabId);
-      console.log('[capture] stage: calling screenshot fullPage');
       result = await session.call('screenshot', { tabId, fullPage: true });
-      console.log('[capture] stage: capture returned', result.ok);
     } catch (error) {
       result = { ok: false, text: String((error as Error)?.message ?? error) };
-      console.log('[capture] capture threw', String((error as Error)?.message ?? error));
     } finally {
       await controller.closeSession(session);
     }
@@ -1235,21 +1250,15 @@ export class RunManager {
       return say('This page cannot be captured: Chrome does not let extensions capture its own pages.');
     const mimeType = data.mimeType ?? 'image/png';
     const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
-    console.log('[capture] stage: bytes', bytes.length);
-    // A binary string, one character per byte, so the offscreen blob keeps every byte of the PNG.
-    const binary = Array.from(bytes, b => String.fromCharCode(b)).join('');
     const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
     const filename = `EA-Browser-capture-${stamp}.png`;
     let downloadId: number | undefined;
     let savedName = filename;
     try {
-      console.log('[capture] stage: saving');
-      const saved = await saveText({ filename, content: binary, mimeType });
+      const saved = await saveBytes({ filename, base64: data.base64!, mimeType });
       downloadId = saved.downloadId;
       savedName = saved.name;
-      console.log('[capture] stage: saved', savedName);
     } catch (error) {
-      console.log('[capture] save failed', String((error as Error)?.message ?? error));
       say(`Capture save failed: ${String((error as Error)?.message ?? error)}`);
     }
     if (conversationId) {
@@ -1540,6 +1549,9 @@ export class RunManager {
    * awaits, so a choice made while the run starts applies to the next run.
    */
   #launch(conversationId: string, restore?: RunRecord, pair?: LivePair): void {
+    // The guard in #send happens before awaits; this one closes the gap between two panels both reaching #launch.
+    if (this.#starting.has(conversationId) || this.#runs.has(conversationId)) return;
+    this.#starting.add(conversationId);
     const starting = pair ? Promise.resolve(pair) : livePair(conversationId);
     starting.catch(() => undefined);
     const controller = new AbortController();
@@ -1685,6 +1697,7 @@ export class RunManager {
         record.outcome = 'failed';
         await this.#setStatus(record, 'failed', message);
       } finally {
+        this.#starting.delete(conversationId);
         runEnded(record, end ?? {});
         // A run that finished well counts towards the card that asks for a store rating.
         if (endOf(record.status, record.outcome) === 'success') {

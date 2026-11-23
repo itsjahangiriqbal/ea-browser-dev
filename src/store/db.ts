@@ -42,6 +42,10 @@ export function db(): Promise<IDBPDatabase<NanoDB>> {
       opening = null;
     },
   });
+  // A blocked or failed open must not poison every later call for the life of the worker.
+  opening.catch(() => {
+    opening = null;
+  });
   return opening;
 }
 
