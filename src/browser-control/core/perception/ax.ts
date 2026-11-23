@@ -47,6 +47,8 @@ export function property(node: AXNode, name: string): unknown {
 
 /** Collapses whitespace runs, drops private-use glyphs, trims (the port's cleanText, plus newlines). */
 export function cleanText(input: string): string {
+  // Most labels need no cleaning at all; one scan beats a per-character regex on a 36k-node page.
+  if (!/[\s\u00a0\u202f\u2007\ufeff\u200b\uE000-\uF8FF]/.test(input)) return input.trim();
   let out = '';
   let space = false;
   for (const ch of input) {

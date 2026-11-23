@@ -88,7 +88,36 @@ function attributes(list: string[] | undefined): Record<string, string> {
   return out;
 }
 
-async function fieldFacts(cdp: CdpPort, sessionId: SessionId, nodes: AXNode[]): Promise<Record<string, FieldFacts>> {
+/** Attributes are already in the DOMSnapshot we take for layout; avoid one DOM.describeNode round trip per field. */
+function layoutAttributes(snapshot: RawSnapshot | undefined): Map<number, Record<string, string>> {
+  const byBackendId = new Map<number, Record<string, string>>();
+  if (!snapshot) return byBackendId;
+  const strings = snapshot.strings;
+  for (const document of snapshot.documents) {
+    const ids = document.nodes.backendNodeId;
+    const lists = document.nodes.attributes;
+    const names = document.nodes.nodeName;
+    if (!ids) continue;
+    for (let i = 0; i < ids.length; i++) {
+      const list = lists?.[i];
+      if (!list) continue;
+      const attrs: Record<string, string> = { __tag: names ? (strings[names[i]] ?? '') : '' };
+      for (let j = 0; j + 1 < list.length; j += 2) {
+        const key = strings[list[j]]?.toLowerCase();
+        if (key) attrs[key] = strings[list[j + 1]] ?? '';
+      }
+      byBackendId.set(ids[i], attrs);
+    }
+  }
+  return byBackendId;
+}
+
+async function fieldFacts(
+  cdp: CdpPort,
+  sessionId: SessionId,
+  nodes: AXNode[],
+  known?: Map<number, Record<string, string>>,
+): Promise<Record<string, FieldFacts>> {
   const targets = nodes
     // A listbox has no value, but its attributes decide whether its options are masked (outline.ts).
     .filter(
@@ -99,6 +128,18 @@ async function fieldFacts(cdp: CdpPort, sessionId: SessionId, nodes: AXNode[]): 
   await Promise.all(
     targets.map(async n => {
       try {
+        const id = Number(n.backendDOMNodeId);
+        const fromLayout = known?.get(id);
+        if (fromLayout && Object.keys(fromLayout).length) {
+          out[String(id)] = {
+            tag: fromLayout.__tag?.toLowerCase() || 'input',
+            type: fromLayout.type?.toLowerCase(),
+            autocomplete: fromLayout.autocomplete?.toLowerCase(),
+            name: fromLayout.name,
+            id: fromLayout.id,
+          };
+          return;
+        }
         const { node } = await cdp.send<{ node: { nodeName: string; attributes?: string[] } }>(
           sessionId,
           'DOM.describeNode',
@@ -113,7 +154,7 @@ async function fieldFacts(cdp: CdpPort, sessionId: SessionId, nodes: AXNode[]): 
           id: a.id,
         };
       } catch {
-        // Unknown facts: the layout snapshot's attributes are used, or the value is masked (outline.ts).
+        // Unknown facts: the value is masked (outline.ts).
       }
     }),
   );
@@ -145,6 +186,42 @@ async function viewportOf(cdp: CdpPort): Promise<Viewport | null> {
 async function planFrames(cdp: CdpPort, frames: FrameRecord[]): Promise<FrameCapture[]> {
   const byId = new Map(frames.map(f => [f.frameId, f]));
   const planned = new Map<string, FrameCapture>();
+  // Two parallel passes: the per-frame CDP calls are independent, so do not pay for them one at a time.
+  const children = frames.filter(frame => frame.parentFrameId && byId.has(frame.parentFrameId));
+  const owners = new Map<string, number | null>();
+  await Promise.all(
+    children.map(async frame => {
+      try {
+        const parent = byId.get(frame.parentFrameId!)!;
+        const result = await cdp.send<{ backendNodeId: number }>(parent.sessionId, 'DOM.getFrameOwner', {
+          frameId: frame.frameId,
+        });
+        owners.set(frame.frameId, result.backendNodeId);
+      } catch {
+        owners.set(frame.frameId, null);
+      }
+    }),
+  );
+  const boxes = new Map<string, { width: number; height: number }>();
+  await Promise.all(
+    children.map(async frame => {
+      const id = owners.get(frame.frameId);
+      if (id === null || id === undefined) return;
+      try {
+        const parent = byId.get(frame.parentFrameId!)!;
+        const result = await cdp.send<{ model: { width: number; height: number } }>(
+          parent.sessionId,
+          'DOM.getBoxModel',
+          {
+            backendNodeId: id,
+          },
+        );
+        boxes.set(frame.frameId, result.model);
+      } catch {
+        // No box: the frame is treated as not rendered below.
+      }
+    }),
+  );
   let captured = 0;
   for (const frame of frames) {
     const base: FrameCapture = { ...frame, ownerBackendNodeId: null, status: 'captured', nodes: [], fields: {} };
@@ -160,14 +237,9 @@ async function planFrames(cdp: CdpPort, frames: FrameRecord[]): Promise<FrameCap
       skip('its parent frame is unknown');
       continue;
     }
-    try {
-      const { backendNodeId } = await cdp.send<{ backendNodeId: number }>(parentRecord.sessionId, 'DOM.getFrameOwner', {
-        frameId: frame.frameId,
-      });
-      base.ownerBackendNodeId = backendNodeId;
-    } catch {
-      // The owner is not in the parent's DOM any more; the frame is going away.
-    }
+    // Owner and box lookups are independent across frames; ask for them in two parallel passes instead of one CDP
+    // round trip per frame on the critical path of every observation.
+    base.ownerBackendNodeId = owners.get(frame.frameId) ?? null;
     if (parent.status !== 'captured') {
       skip('inside a frame that was not captured');
       continue;
@@ -184,18 +256,13 @@ async function planFrames(cdp: CdpPort, frames: FrameRecord[]): Promise<FrameCap
       skip('its iframe element is gone');
       continue;
     }
-    try {
-      const { model } = await cdp.send<{ model: { width: number; height: number } }>(
-        parentRecord.sessionId,
-        'DOM.getBoxModel',
-        { backendNodeId: base.ownerBackendNodeId },
-      );
-      if (model.width < FRAME_LIMITS.minSize || model.height < FRAME_LIMITS.minSize) {
-        skip(`smaller than ${FRAME_LIMITS.minSize}×${FRAME_LIMITS.minSize} px`);
-        continue;
-      }
-    } catch {
+    const model = boxes.get(frame.frameId);
+    if (!model) {
       skip('not rendered');
+      continue;
+    }
+    if (model.width < FRAME_LIMITS.minSize || model.height < FRAME_LIMITS.minSize) {
+      skip(`smaller than ${FRAME_LIMITS.minSize}×${FRAME_LIMITS.minSize} px`);
       continue;
     }
     if (captured >= FRAME_LIMITS.maxFrames) {
@@ -263,7 +330,6 @@ export async function captureTier1(
             CAPTURE_COMMAND_TIMEOUT_MS,
           );
           frame.nodes = nodes;
-          frame.fields = await fieldFacts(cdp, frame.sessionId, nodes);
         } catch (error) {
           frame.status = 'failed';
           frame.reason = error instanceof Error ? error.message : String(error);
@@ -272,6 +338,17 @@ export async function captureTier1(
   );
   const viewport = await viewportOf(cdp);
   const layout = await layoutPromise;
+  // Field facts now come from the layout snapshot we already captured; describeNode is only a fallback for fields
+  // the layout omitted. This removes up to 300 extra CDP round trips on a form-heavy page.
+  for (const frame of planned) {
+    if (frame.status !== 'captured' || !frame.nodes.length) continue;
+    frame.fields = await fieldFacts(
+      cdp,
+      frame.sessionId,
+      frame.nodes,
+      layoutAttributes(layout.layout?.[frame.sessionId ?? '']),
+    );
+  }
   const main = planned[0];
   const root = main?.nodes.find(n => roleOf(n) === 'RootWebArea');
   return {
