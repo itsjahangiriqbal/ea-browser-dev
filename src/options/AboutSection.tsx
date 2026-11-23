@@ -13,7 +13,7 @@ export function AboutSection() {
         <p className="text-sm">{t('about.version', { version: manifest.version })}</p>
         <p className="text-sm text-nb-muted">{t('about.license', { license: 'Apache-2.0' })}</p>
         <p className="text-sm">Created by Jahangir Iqbal</p>
-        <p className="text-sm">
+        <p className="break-all text-sm">
           {t('about.website')}{' '}
           <a className="text-nb-link underline" href={websiteUrl('/', 'about')} target="_blank" rel="noreferrer">
             github.com/itsjahangiriqbal/EA-Browser

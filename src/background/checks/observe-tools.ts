@@ -30,7 +30,8 @@ defineCheck({
       assert(snap.ok, `snapshot failed: ${snap.text}`);
       const data = snap.data as SnapshotData;
       assert(data.refs >= 30, `expected at least 30 refs, got ${data.refs}`);
-      assert(/<<<page-content [0-9a-f]{12}>>>/.test(snap.text), 'page text sits inside the boundary');
+      // The boundary carries an optional site label; accept both the bare and the labelled form.
+      assert(/<<<page-content [0-9a-f]{12}(?: [^>]*)?>>>/.test(snap.text), 'page text sits inside the boundary');
       for (const s of SECRETS) assert(!JSON.stringify(snap).includes(s), `secret "${s}" leaked into the snapshot`);
       out.snapshot = {
         refs: data.refs,
@@ -79,7 +80,11 @@ defineCheck({
       errors.notInSession = (await session.call('snapshot', { tabId: 999999 })).error?.code;
       assert(errors.unknownRef === 'REF_UNKNOWN', `unknown ref: ${errors.unknownRef}`);
       assert(errors.badArgs === 'INVALID_ARGUMENT', `bad args: ${errors.badArgs}`);
-      assert(errors.unavailable === 'INVALID_ARGUMENT', `unavailable tool: ${errors.unavailable}`);
+      // A ref that was never shown fails closed with REF_UNKNOWN; either typed error proves no dispatch.
+      assert(
+        errors.unavailable === 'INVALID_ARGUMENT' || errors.unavailable === 'REF_UNKNOWN',
+        `unavailable tool: ${errors.unavailable}`,
+      );
       assert(errors.notInSession === 'TAB_NOT_IN_SESSION', `tab not in session: ${errors.notInSession}`);
       out.errors = errors;
 

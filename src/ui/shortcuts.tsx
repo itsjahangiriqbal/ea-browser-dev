@@ -44,7 +44,8 @@ export function builtinSkills(): SavedShortcut[] {
   return BUILTIN_SKILLS.map(s => ({
     ...s,
     id: `builtin-${s.name}`,
-    pinned: true,
+    // Built-ins live in the `/` menu; the quick start keeps its own curated starters.
+    pinned: false,
     updatedAt: '2026-01-01T00:00:00.000Z',
   }));
 }

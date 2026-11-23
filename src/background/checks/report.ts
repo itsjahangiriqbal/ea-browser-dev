@@ -164,6 +164,8 @@ defineCheck({
         'choice buttons',
       );
       await panel(page.id!, 'click', { label: 'Compare plans' });
+      // The choice first reveals the exact message; the user must confirm it in a second click.
+      await panel(page.id!, 'click', { label: 'Send' });
       report.choiceSends = await until(
         async () => (await panel(page.id!, 'read')).body.includes('Compare the plans on this page'),
         ok => ok,

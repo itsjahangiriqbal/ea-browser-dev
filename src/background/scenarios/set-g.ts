@@ -344,8 +344,8 @@ scenario('G-6.4-site-rule-runs', 'A site set to Allow runs a write with no card'
 
 scenario(
   'G-6.4-card',
-  'In Ask mode the card names the site and offers Allow on this site for a delete',
-  'every write category may be remembered',
+  'In Ask mode a delete card names the site but cannot be remembered',
+  'only a submit may create a site-wide allowance',
   async ctx => {
     const seen = scriptedUser('approve-remember');
     const a = await agentSession(ctx, WRITES, {
@@ -357,12 +357,12 @@ scenario(
     });
     const c = seen[0];
     return outcome(
-      'one card: delete, site localhost:8787, canRemember, intent; the click ran, allowed by the user',
+      'one card: delete, site localhost:8787, no canRemember, intent; the click ran, allowed by the user',
       `${seen.length} card: ${c?.category} ${c?.site} canRemember ${c?.canRemember} intent ${c?.intent}; ${r.receipt?.allowedBy}`,
       seen.length === 1 &&
         c.category === 'delete' &&
         c.site === 'localhost:8787' &&
-        c.canRemember &&
+        c.canRemember === false &&
         c.intent === 'Remove the draft' &&
         r.receipt?.allowedBy === 'user' &&
         (await hits(a.tabId)).includes('delete'),

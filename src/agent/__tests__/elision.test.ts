@@ -39,6 +39,8 @@ describe('the threshold', () => {
     expect([16_384, 32_768, 65_536, 128_000, 200_000].map(ratioFor)).toEqual([0.65, 0.65, 0.7, 0.75, 0.8]);
     const small = resolveProfile({ kind: 'ollama', modelName: 'x', overrides: { contextWindow: 16_384 } });
     expect(hardLimit(small)).toBe(16_384 - Math.min(small.maxOutput, 16_384, 4_096));
+    // A 12k local model must get a request through: reserve nothing up front, recover on refusal instead.
+    expect(hardLimit(small, 12_288)).toBe(12_288);
     expect(contextThreshold(small)).toBe(Math.min(Math.floor(0.65 * 16_384), hardLimit(small)));
   });
 });

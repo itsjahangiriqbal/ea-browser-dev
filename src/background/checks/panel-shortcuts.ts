@@ -114,7 +114,7 @@ defineCheck({
         modeAuto: conversation?.mode === 'auto',
         messageShown: after.transcript.includes('Kq7Shortcut'),
         settingsList: settingsPage.includes('/page-title'),
-        startersShown: ['Star us on GitHub', 'Summarize this page', 'Today on Hacker News'].every(x =>
+        startersShown: ['Summarize this page', 'Find deadlines', 'Extract key details'].every(x =>
           starters.includes(x),
         ),
         starterSent: starterText.includes('Summarize this page in a few bullet points.'),
