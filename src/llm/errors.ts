@@ -63,5 +63,6 @@ export function retryAfterMs(error: unknown, now = Date.now()): number | undefin
 export function isOriginRefused(error: unknown): boolean {
   const unwrapped = unwrapError(error);
   if (unwrapped instanceof TypeError) return true;
-  return getApiCallStatusCode(unwrapped) === 403;
+  // A genuine 403 from a provider has a body explaining it; only a body-less 403 is a browser origin refusal.
+  return getApiCallStatusCode(unwrapped) === 403 && !getApiCallResponseBody(unwrapped)?.trim();
 }

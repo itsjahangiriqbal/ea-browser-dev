@@ -7,14 +7,27 @@ import type { EvidenceRecord } from './schema';
  * Records one evidence entry. Write-once: a record whose id already exists is left exactly as it is, so a capture
  * retried after a failure can never rewrite history. False means the record was already there.
  */
+/** A long research session must not fill the extension's IndexedDB quota with screenshots. */
+export const EVIDENCE_PER_CONVERSATION_MAX = 500;
+
 export async function putEvidence(record: EvidenceRecord): Promise<boolean> {
   const database = await db();
   try {
     await database.add('evidence', record);
-    return true;
   } catch {
     return false;
   }
+  // Keep the newest records; older ones have already been shown in the transcript.
+  const all = await evidenceForConversation(record.conversationId);
+  if (all.length > EVIDENCE_PER_CONVERSATION_MAX) {
+    const oldest = all
+      .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
+      .slice(0, all.length - EVIDENCE_PER_CONVERSATION_MAX);
+    const tx = database.transaction('evidence', 'readwrite');
+    for (const item of oldest) await tx.store.delete(item.id);
+    await tx.done;
+  }
+  return true;
 }
 
 export async function evidenceById(id: string): Promise<EvidenceRecord | undefined> {

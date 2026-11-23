@@ -55,6 +55,13 @@ describe('memory prompt block', () => {
     expect(block).toContain('<memory>');
   });
 
+  it('labels a note saved from an answer as something to verify', () => {
+    const block = memoryBlock([
+      { id: 'm', text: 'the fee is $1', source: 'saved', createdAt: '2026-01-01T00:00:00Z', hits: 0 },
+    ]);
+    expect(block).toContain('[from an earlier answer - verify on the page]');
+  });
+
   it('caps the block so a large memory list cannot crowd out the page', () => {
     const many = Array.from({ length: 100 }, (_, i) => note(`m${i}`, `note ${i} `.repeat(60)));
     expect(memoryBlock(many).length).toBeLessThanOrEqual(2_600);

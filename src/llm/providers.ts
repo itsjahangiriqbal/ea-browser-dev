@@ -130,7 +130,9 @@ export function usageAccounting(base: typeof fetch): {
   fetch: typeof fetch;
   takeCost: () => Promise<number | undefined>;
 } {
-  let latest: Promise<number | undefined> = Promise.resolve(undefined);
+  // One promise per request, in order. A single `latest` slot could be overwritten by a concurrent request, and
+  // takeCost() would then read the wrong run's cost.
+  const costs: Array<Promise<number | undefined>> = [];
   const wrapped: typeof fetch = async (input, init) => {
     if (typeof init?.body === 'string') {
       try {
@@ -143,8 +145,10 @@ export function usageAccounting(base: typeof fetch): {
     const response = await base(input, init);
     if (!response.body) return response;
     const [forSdk, forCost] = response.body.tee();
-    latest = (async () => {
+    const cost = (async () => {
       const reader = forCost.getReader();
+      // A branch nobody drains must not leave takeCost() waiting forever.
+      const stop = setTimeout(() => void reader.cancel().catch(() => undefined), 30_000);
       const decoder = new TextDecoder();
       let text = '';
       let cost: number | undefined;
@@ -159,8 +163,10 @@ export function usageAccounting(base: typeof fetch): {
           if (found !== undefined && Number.isFinite(Number(found))) cost = Number(found);
         }
       }
+      clearTimeout(stop);
       return cost;
     })();
+    costs.push(cost);
     return new Response(forSdk, {
       status: response.status,
       statusText: response.statusText,
@@ -170,9 +176,8 @@ export function usageAccounting(base: typeof fetch): {
   return {
     fetch: wrapped,
     takeCost: async () => {
-      const cost = await latest;
-      latest = Promise.resolve(undefined);
-      return cost;
+      const next = costs.shift() ?? Promise.resolve(undefined);
+      return next;
     },
   };
 }

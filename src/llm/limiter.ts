@@ -8,15 +8,21 @@ export async function withSlot<T>(key: string, max: number, fn: () => Promise<T>
   if (!slot) slots.set(key, (slot = { active: 0, queue: [] }));
   const s = slot;
   if (s.active >= max) {
-    await new Promise<void>((resolve, reject) => {
-      const go = () => resolve();
-      s.queue.push(go);
-      signal?.addEventListener('abort', () => {
-        const i = s.queue.indexOf(go);
-        if (i >= 0) s.queue.splice(i, 1);
-        reject(Object.assign(new Error('aborted while waiting for the server'), { name: 'AbortError' }));
+    let onAbort: (() => void) | undefined;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const go = () => resolve();
+        s.queue.push(go);
+        onAbort = () => {
+          const i = s.queue.indexOf(go);
+          if (i >= 0) s.queue.splice(i, 1);
+          reject(Object.assign(new Error('aborted while waiting for the server'), { name: 'AbortError' }));
+        };
+        signal?.addEventListener('abort', onAbort, { once: true });
       });
-    });
+    } finally {
+      if (onAbort) signal?.removeEventListener('abort', onAbort);
+    }
   }
   s.active++;
   try {

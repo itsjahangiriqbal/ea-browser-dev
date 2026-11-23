@@ -106,7 +106,9 @@ export function memoryBlock(memories: MemoryRecord[]): string {
   const lines: string[] = [];
   let used = 0;
   for (const memory of memories) {
-    const line = `- ${safePromptText(memory.text, MEMORY_TEXT_MAX)}${
+    // Notes saved from an answer can carry wording the model read from a page; label them so the agent verifies.
+    const origin = memory.source === 'saved' ? '[from an earlier answer - verify on the page] ' : '';
+    const line = `- ${origin}${safePromptText(memory.text, MEMORY_TEXT_MAX)}${
       memory.url ? ` (${safePromptText(memory.url, 500)})` : ''
     }`;
     if (used + line.length > MEMORY_PROMPT_MAX) break;
